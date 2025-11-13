@@ -165,7 +165,6 @@ namespace PersonelManagement.Domain
             }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-  
 
     }
 }

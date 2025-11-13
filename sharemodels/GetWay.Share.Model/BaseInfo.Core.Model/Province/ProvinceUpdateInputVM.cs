@@ -6,4 +6,5 @@ namespace BaseInfo.Core.Model;
 public class ProvinceUpdateInputVM
 {
     public string Name { get; set; }
+    public int ProvinceCode { get; set; }
 }

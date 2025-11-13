@@ -25,17 +25,14 @@ namespace PersonelManagement.Domain
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IUsersSocialMediaLogService _socialMediaLogService;
-        private readonly IRequestLanguage _requestLanguage;
 
-
-        public UsersSocialMediaService(IUsersSocialMediaRepository UsersSocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo, IUsersSocialMediaLogService socialMediaLogService, IRequestLanguage requestLanguage) : base(UsersSocialMediaRepository, mapper)
+        public UsersSocialMediaService(IUsersSocialMediaRepository UsersSocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo, IUsersSocialMediaLogService socialMediaLogService) : base(UsersSocialMediaRepository, mapper)
         {
             _UsersSocialMediaRepository = UsersSocialMediaRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
             _socialMediaLogService = socialMediaLogService;
-            _requestLanguage = requestLanguage;
         }
 
         public async Task<BoolResult> CreateAsync(UsersSocialMediaInsertInputVM dto, CancellationToken cancellationToken)
@@ -46,8 +43,6 @@ namespace PersonelManagement.Domain
             obj.CreatedOnDate = DateTime.Now;
             obj.IsDelete = false;
             obj.RecordStatus = (byte)RecordStatus.On;
-            obj.Address = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Address);
-
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
                 var result = await _UsersSocialMediaRepository.AddEntityAsync(obj, cancellationToken);
@@ -83,7 +78,6 @@ namespace PersonelManagement.Domain
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var res = getData.Adapt<UsersSocialMediaOuputDTO>();
-                res.Address = LanguageManager.FilterByLanguage(getData.Address, _requestLanguage.Language).data;
                 //var res = _mapper.Map<UsersSocialMediaOuputDTO>(getData);
                 return res;
             }
@@ -111,8 +105,6 @@ namespace PersonelManagement.Domain
             foreach (var item in getData.Results)
             {
                 var data = item.Adapt<UsersSocialMediaOuputDTO>();
-                data.Address = LanguageManager.FilterByLanguage(item.Address, _requestLanguage.Language).data;
-
                 PagedData.Results.Add(data);
             }
             return PagedData;
@@ -133,8 +125,6 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedOnDate = DateTime.Now;
             getData.Id =id;
-            getData.Address = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Address,getData.Address);
-
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
                 await _UsersSocialMediaRepository.UpdateAsync(getData, cancellationToken);

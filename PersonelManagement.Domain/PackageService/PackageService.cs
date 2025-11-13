@@ -154,7 +154,7 @@ namespace PersonelManagement.Domain
             if (!string.IsNullOrWhiteSpace(dto.Name))
                 getData.Name = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Name, getData.Name);
             if (!string.IsNullOrWhiteSpace(dto.Description))
-                getData.Description = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Description, getData.Description);
+                getData.Name = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Description, getData.Description);
             getData.MaxAdminNumber = dto.MaxAdminNumber;
             getData.MaxJobIdNumber = dto.MaxJobIdNumber;
             getData.MaxUserNumber = dto.MaxUserNumber;

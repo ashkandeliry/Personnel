@@ -2,7 +2,6 @@
 using GetWay.Share.Model;
 using GetWay.Share.Model.Enums;
 using GetWay.Share.Model.FileManager;
-using GetWay.Share.Model.Models;
 using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.ApiTools;
@@ -18,7 +17,6 @@ using Messaging.Core.Model;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
-using Newtonsoft.Json;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
@@ -91,7 +89,7 @@ namespace PersonelManagement.Domain
 
             UserDetailInsertInputVM objUserDetail = dto.Detail.Adapt<UserDetailInsertInputVM>();
             objUserDetail.Biography = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Detail.Biography);
-            objUser.Password = new Encryptor().Encrypt(dto.Password, Hash_.EncryptionHashKey());
+
 
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
@@ -193,7 +191,7 @@ namespace PersonelManagement.Domain
             if (!string.IsNullOrWhiteSpace(dto.LastName))
                 getData.LastName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.LastName, getData.LastName);
 
-            getData.Password = new Encryptor().Encrypt(dto.Password, Hash_.EncryptionHashKey());
+
             dto.Adapt(getData);
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
@@ -720,36 +718,28 @@ namespace PersonelManagement.Domain
             }
         }
 
-        public async Task<PagedResult<GetPersonnelInfoForSalaryDTO>> GetPersonnelInfo(GetPersonnelInfoForSalaryInputDTO model)
+        public async Task<PagedResult<GetPersonnelInfoForSalaryDTO>> GetPersonnelInfo(GetPersonnelInfoForSalaryInputDTO model, CancellationToken cancellationToken)
         {
             int PageIndex = model.page_Index ?? _pagingSettings.DefaultPage;
             int PageSize = model.page_Size ?? _pagingSettings.PageSize;
 
-            var jsonFilter = JsonConvert.SerializeObject(model.filters);
-            Subsidy_UserInfo_Input_Model myModel = new Subsidy_UserInfo_Input_Model()
-            {
-                filters = jsonFilter,
-                pageIndex = PageIndex,
-                pageSize = PageSize
-            };
-            var data = await _UserRepository.GetPersonnelInfo(myModel);
+            var data = await _UserRepository.GetPersonnelInfo(model.filters, PageIndex, PageSize, cancellationToken);
             if (data == null)
                 throw new Exception("101");
 
 
             PagedResult<GetPersonnelInfoForSalaryDTO> PagedData = new PagedResult<GetPersonnelInfoForSalaryDTO>
             {
-                CurrentPage = PageIndex,
-                PageCount = (int)Math.Ceiling((double)data.data.result.Count() / PageSize),
-                PageSize = PageSize,
-                RowCount = PageSize,
-                TotalCount = data.data.result.Count,
+                CurrentPage = data.CurrentPage,
+                PageCount = data.PageCount,
+                PageSize = data.PageSize,
+                RowCount = data.RowCount,
+                TotalCount = data.TotalCount
             };
 
-
-            foreach (var item in data.data.result)
+            foreach (var item in data.Results)
             {
-                var filterByLang = LanguageManager.FilterByLanguage(item.UserName, _requestLanguage.Language);
+                var filterByLang = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language);
                 if (filterByLang == null)
                     throw new Exception("102");
 
@@ -759,18 +749,21 @@ namespace PersonelManagement.Domain
                     EmployeeId = item.UserId,
                     EmployementDate = item.CreatedOnDate,
                     FullName = item.FirstName + " " + item.LastName,
-                    JobId = (int)item.JobId,
-                    JobTitle = item.JobTitle,
-                    OrganizationId = (int)item.OrganizationId,
-                    OrganizationTitle = item.OrganizationTitle,
+                    JobId = item.UserJobs != null ? item.UserJobs.First().Id : null,
+                    JobTitle = item.UserJobs != null ? item.UserJobs.First().Title : null,
+                    OrganizationId = (int)item.UserOrganizations.First().Id,
+                    OrganizationTitle = item.UserOrganizations != null ? item.UserOrganizations.First().Organization.Name : "",
                     PaySlipId = null,
-                    PositionId = (int)item.PositionId,
-                    PositionTitle = item.PositionTitle,
+                    PositionId = item.UserPositions != null ? (int)item.UserPositions.First().Id : null,
+                    PositionTitle = item.UserPositions != null ? item.UserPositions.First().Position.Name : "",
                     TotalAmount = null
                 });
             }
             return PagedData;
+
         }
+
+
     }
 }
 

@@ -12,7 +12,6 @@ using MultiLanguage.Helper;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.SkillModels;
 using PersonelManagement.Core.Service;
 using Service.Domain;
 using System.Transactions;
@@ -55,7 +54,8 @@ namespace PersonelManagement.Domain
             }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-        public async Task<BoolResult> DeleteAsync(int id, CancellationToken cancellationToken)
+
+        public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _service.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
@@ -73,7 +73,9 @@ namespace PersonelManagement.Domain
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-        public async Task<SkillDTO> GetAsync(int id, CancellationToken cancellationToken)
+
+
+        public async Task<PagedListSkillResponseDto> GetAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _service.GetByIdWithIncludesAsync(cancellationToken, new object[] { id });
             if (getData != null && getData.DeletedOnDate == null)
@@ -81,7 +83,7 @@ namespace PersonelManagement.Domain
                 var fiterData = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language);
                 if (fiterData != null)
                 {
-                    var res = getData.Adapt<SkillDTO>();
+                    var res = getData.Adapt<PagedListSkillResponseDto>();
                     res.Title = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language).data;
 
                     return res;
@@ -92,48 +94,96 @@ namespace PersonelManagement.Domain
             else
                 return null;
         }
-        public async Task<PagedResult<SkillDTO>> RootListByType(byte type, int? pageSize, int? pageIndex)
-        {
-            return await GetByParams(null, type, pageSize, pageIndex);
-        }
-        public async Task<PagedResult<SkillDTO>> ListByParentIdAndType(int parentId, byte type, int? pageSize, int? pageIndex)
-        {
-            return await GetByParams(parentId, type, pageSize, pageIndex);
-        }
-        public async Task<PagedResult<SkillDTO>> ListAsync(int? pageSize, int? pageIndex)
-        {
-            return await GetByParams(null, null, pageSize, pageIndex);
-        }
-        private async Task<PagedResult<SkillDTO>> GetByParams(int? parentId, byte? type, int? pageSize, int? pageIndex)
+        public async Task<PagedResult<PagedListSkillResponseDto>> RootListByType(int type, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
         {
             int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
             int PageSize = pageSize ?? _pagingSettings.PageSize;
-            Skill_List_Input_Model dalMode = new Skill_List_Input_Model();
-            dalMode.pageIndex = pageIndex;
-            dalMode.pageSize = PageSize;
-            dalMode.Type = type;
-            dalMode.parentId = parentId;
-            var getData = await _service.GetByParams(dalMode);
 
-            if (getData.data.totalCount <= 0)
+            var getData = await _service.RootListByType(type, PageIndex, PageSize, cancellationToken);
+            if (getData.Results.Count <= 0)
                 return null;
 
-            PagedResult<SkillDTO> result = new PagedResult<SkillDTO>();
-            result.Results = getData.data.result.Adapt<List<SkillDTO>>();
-            result.TotalCount = getData.data.totalCount;
-            result.PageSize = PageSize;
-            result.CurrentPage = PageIndex;
-            foreach (var item in result.Results)
+            PagedResult<PagedListSkillResponseDto> PagedData = new PagedResult<PagedListSkillResponseDto>
+            {
+                CurrentPage = getData.CurrentPage,
+                PageCount = getData.PageCount,
+                PageSize = getData.PageSize,
+                RowCount = getData.RowCount,
+                TotalCount = getData.TotalCount
+            };
+            foreach (var item in getData.Results)
             {
                 var fiterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
-                if (fiterData != null)
+                if (fiterData != null && item.DeletedOnDate == null)
                 {
-                    item.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                    var data = item.Adapt<PagedListSkillResponseDto>();
+                    data.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                    PagedData.Results.Add(data);
                 }
             }
-            return result;
+            return PagedData;
         }
-        public async Task<BoolResult> UpdateAsync(int id, UpdateSkillRequestDto dto, CancellationToken cancellationToken)
+        public async Task<PagedResult<PagedListSkillResponseDto>> ListByParentIdAndType(long parentId, int type, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        {
+            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = pageSize ?? _pagingSettings.PageSize;
+
+            var getData = await _service.ListByParentIdAndType(parentId, type, PageIndex, PageSize, cancellationToken);
+            if (getData.Results.Count <= 0)
+                return null;
+
+            PagedResult<PagedListSkillResponseDto> PagedData = new PagedResult<PagedListSkillResponseDto>
+            {
+                CurrentPage = getData.CurrentPage,
+                PageCount = getData.PageCount,
+                PageSize = getData.PageSize,
+                RowCount = getData.RowCount,
+                TotalCount = getData.TotalCount
+            };
+            foreach (var item in getData.Results)
+            {
+                var fiterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
+                if (fiterData != null && item.DeletedOnDate == null)
+                {
+                    var data = item.Adapt<PagedListSkillResponseDto>();
+                    data.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                    PagedData.Results.Add(data);
+                }
+            }
+            return PagedData;
+        }
+        public async Task<PagedResult<PagedListSkillResponseDto>> ListAsync(PagedListSkillRequestDto dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        {
+            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = pageSize ?? _pagingSettings.PageSize;
+
+            var getData = await _service.List(PageIndex, PageSize, cancellationToken);
+            if (getData.Results.Count <= 0)
+                return null;
+
+            PagedResult<PagedListSkillResponseDto> PagedData = new PagedResult<PagedListSkillResponseDto>
+            {
+                CurrentPage = getData.CurrentPage,
+                PageCount = getData.PageCount,
+                PageSize = getData.PageSize,
+                RowCount = getData.RowCount,
+                TotalCount = getData.TotalCount
+            };
+            foreach (var item in getData.Results)
+            {
+                var fiterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
+                if (fiterData != null && item.DeletedOnDate == null)
+                {
+                    var data = item.Adapt<PagedListSkillResponseDto>();
+                    data.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                    PagedData.Results.Add(data);
+                }
+            }
+            return PagedData;
+
+        }
+
+        public async Task<BoolResult> UpdateAsync(long id, UpdateSkillRequestDto dto, CancellationToken cancellationToken)
         {
             var getData = await _service.GetByIdAsync(cancellationToken, (int)id);
             if (getData == null || getData.DeletedOnDate != null)

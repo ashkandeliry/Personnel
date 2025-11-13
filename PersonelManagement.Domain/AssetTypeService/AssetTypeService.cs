@@ -26,10 +26,13 @@ namespace PersonelManagement.Domain
         private readonly IRequestInfo _requestInfo;
         private readonly IAssetTypeLogService _assetTypeLogService;
         private readonly IRequestLanguage _requestLanguage;
+        private readonly IElasticSearchService<AssetType> _elasticSearch;
 
 
         public AssetTypeService(IAssetTypeRepository AssetTypeRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IAssetTypeLogService assetTypeLogService, IRequestLanguage requestLanguage) : base(AssetTypeRepository, mapper)
+            IMapper mapper, IRequestInfo requestInfo,
+            IAssetTypeLogService assetTypeLogService,
+            IRequestLanguage requestLanguage, IElasticSearchService<AssetType> elasticSearch) : base(AssetTypeRepository, mapper)
         {
             _AssetTypeRepository = AssetTypeRepository;
             _pagingSettings = pagingSettings.Value;
@@ -37,6 +40,7 @@ namespace PersonelManagement.Domain
             _requestInfo = requestInfo;
             _assetTypeLogService = assetTypeLogService;
             _requestLanguage = requestLanguage;
+            _elasticSearch = elasticSearch;
         }
 
 
@@ -64,6 +68,7 @@ namespace PersonelManagement.Domain
                 var result = await _AssetTypeRepository.AddEntityAsync(obj, cancellationToken);
                 await _assetTypeLogService.CreateAsync(result, cancellationToken);
                 transaction.Complete();
+                await _elasticSearch.IndexAsync(obj, obj.Id.ToString());
             }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -82,6 +87,7 @@ namespace PersonelManagement.Domain
                 await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
                 await _assetTypeLogService.CreateAsync(getData, cancellationToken);
                 transaction.Complete();
+                await _elasticSearch.DeleteAsync(id.ToString());
             }
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
@@ -90,7 +96,12 @@ namespace PersonelManagement.Domain
 
         public async Task<AssetTypeOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _AssetTypeRepository.GetByIdAsync(cancellationToken, id);
+            AssetType getData;
+            var elasticRes = await _elasticSearch.GetByIdAsync(id.ToString());
+            if (elasticRes == null)
+                getData = await _AssetTypeRepository.GetByIdAsync(cancellationToken, id);
+            else
+                getData = elasticRes;
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.Name, _requestLanguage.Language);
@@ -114,7 +125,11 @@ namespace PersonelManagement.Domain
         {
             int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
             int PageSize = pageSize ?? _pagingSettings.PageSize;
-
+            var res = await _elasticSearch.SearchAsync(s=>s.ElasticWhere(
+                p=>p.Term(t=>t.Field(f=>f.IsDelete ).Value(false))
+                )
+                , PageIndex, PageSize
+                );
             var getData = await _AssetTypeRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
                 return null;
@@ -167,6 +182,7 @@ namespace PersonelManagement.Domain
                 await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
                 await _assetTypeLogService.CreateAsync(getData, cancellationToken);
                 transaction.Complete();
+                //await _elasticSearch.UpdateAsync(getData, id.ToString());
             }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }

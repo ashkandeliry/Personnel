@@ -51,7 +51,7 @@ namespace PersonelManagementApi.Configurations
                   .Ignore(dest => dest.DrugAddiction)
                   .Ignore(dest => dest.Type)
                   ;
-
+            
             config.NewConfig<UserHealthRecord, UserHealthRecordLog>()
                   .Ignore(dest => dest.Id)
                   ;
@@ -87,10 +87,9 @@ namespace PersonelManagementApi.Configurations
 
             config.NewConfig<SocialMediaInsertInputVM, SocialMedium>()
                 .Ignore(dest => dest.Title)
-                .Ignore(dest => dest.CreatedOnDate)
-                .Ignore(dest => dest.DeletedOnDate)
-                .Ignore(dest => dest.LastModifiedOnDate)
                 ;
+            
+
             config.NewConfig<UserDetailInsertInputVM, UserDetail>()
                 .Ignore(dest => dest.Biography)
                 ;
@@ -203,14 +202,12 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 .Ignore(dest => dest.Id)
-                .Ignore(dest => dest.Title)
                 ;
             config.NewConfig<TokenUpdateInputVM, Token>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 .Ignore(dest => dest.Id)
-                .Ignore(dest => dest.Jwttoken)
                 ;
             config.NewConfig<UserAccessLevelUpdateInputVM, UserAccessLevel>()
                 .Ignore(dest => dest.CreatedOnDate)
@@ -226,7 +223,7 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.Id)
                 .Ignore(dest => dest.UserId)
                 ;
-
+            
             config.NewConfig<UsersCourseUpdateInputVM, UserCourse>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
@@ -235,15 +232,12 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.UserId)
                 .Ignore(dest => dest.Level)
                 .Ignore(dest => dest.Description)
-                .Ignore(dest => dest.Type)
-                .Ignore(dest => dest.CenterName)
-                .Ignore(dest => dest.Title)
                 ;
 
             config.NewConfig<Skill, SkillLog>()
                 .Ignore(dest => dest.Id)
                 ;
-
+            
             config.NewConfig<UserSkill, UserSkillLog>()
                 .Ignore(dest => dest.Id)
                 ;
@@ -277,10 +271,6 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 ;
-            config.NewConfig<UserOrganization, UserOrganizationLog>()
-                .Ignore(dest => dest.Id)
-                ;
-
             config.NewConfig<UserPositionUpdateInputVM, UserPosition>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
@@ -301,22 +291,18 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.FirstName)
                 .Ignore(dest => dest.LastName)
                 .Ignore(dest => dest.UserId)
-                .Ignore(dest => dest.Password)
                 ;
             config.NewConfig<UsersLocationUpdateInputVM, UsersLocation>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 .Ignore(dest => dest.Id)
-                .Ignore(dest => dest.Title)
-                .Ignore(dest => dest.Address)
                 ;
             config.NewConfig<UsersSocialMediaUpdateInputVM, UsersSocialMedium>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 .Ignore(dest => dest.Id)
-                .Ignore(dest => dest.Address)
                 ;
 
         }

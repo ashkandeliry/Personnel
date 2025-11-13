@@ -40,7 +40,7 @@ public class UserContractService : IUserContractService
     {
         var PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
         var PageSize = pageSize ?? _pagingSettings.PageSize;
-        var data = await _repository.List(PageIndex, PageSize, dto.UserId, cancellationToken);
+        var data = await _repository.List(PageIndex, PageSize, _requestInfo.UserId, cancellationToken);
         PagedResult<UsersContractOuputDTO> PagedData = new PagedResult<UsersContractOuputDTO>
         {
             CurrentPage = data.CurrentPage,

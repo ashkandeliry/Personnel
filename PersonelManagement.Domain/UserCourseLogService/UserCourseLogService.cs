@@ -13,7 +13,7 @@ using Mapster;
 
 namespace PersonelManagement.Domain
 {
-    public class UserCourseLogService : Service<UserCourseLog, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UsersCourseOuputDTO, UsersCourseListFilterVM, UsersCourseOuputDTO>, IUserCourseLogService
+    public class UserCourseLogService : Service<UserCourseLog, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UserCourseOuputDTO, UsersCourseListFilterVM, UserCourseListOuputDTO>, IUserCourseLogService
     {
         private readonly IUsersCourseLogRepository _repository;
         private readonly CorePagingSettings _pagingSettings;

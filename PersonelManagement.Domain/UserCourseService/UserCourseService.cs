@@ -20,10 +20,9 @@ using HRBoxLibrary.Helper.ApiTools;
 using Microsoft.AspNetCore.Http;
 using BaseInfo.Core.Model;
 using Service.Core.Model.Settings;
-using GetWay.Share.Model.Models;
 namespace PersonelManagement.Domain
 {
-    public class UserCourseService : Service<UserCourse, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UsersCourseOuputDTO, UsersCourseListFilterVM, UsersCourseOuputDTO>, IUserCourseService
+    public class UserCourseService : Service<UserCourse, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UserCourseOuputDTO, UsersCourseListFilterVM, UserCourseListOuputDTO>, IUserCourseService
     {
         private readonly IUsersCourseRepository _UserCourseRepository;
         private readonly CorePagingSettings _pagingSettings;
@@ -59,8 +58,6 @@ namespace PersonelManagement.Domain
             objUser.IsDelete = false;
             objUser.Description = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Description);
             objUser.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
-            objUser.Type = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Type);
-            objUser.CenterName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.CenterName);
 
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
@@ -93,7 +90,7 @@ namespace PersonelManagement.Domain
         }
 
 
-        public async Task<UsersCourseOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
+        public async Task<UserCourseOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _UserCourseRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.User);
             if (getData != null && getData.DeletedOnDate == null)
@@ -103,12 +100,9 @@ namespace PersonelManagement.Domain
                 {
                     return null;
                 }
-                var res = getData.Adapt<UsersCourseOuputDTO>();
+                var res = getData.Adapt<UserCourseOuputDTO>();
                 res.Description = LanguageManager.FilterByLanguage(getData.Description, _requestLanguage.Language).data;
                 res.Title = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language).data;
-                res.Type = LanguageManager.FilterByLanguage(getData.Type, _requestLanguage.Language).data;
-                res.Level = LanguageManager.FilterByLanguage(getData.Level, _requestLanguage.Language).data;
-                res.CenterName = LanguageManager.FilterByLanguage(getData.CenterName, _requestLanguage.Language).data;
                 return res;
             }
             else
@@ -124,19 +118,14 @@ namespace PersonelManagement.Domain
                 return null;
             if (getData.User.DeletedOnDate != null || getData.User.IsDelete == true)
                 throw new Exception("کاربر مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد");
-            getData.Description = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Description,getData.Description);
-            getData.CenterName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.CenterName,getData.CenterName);
-            getData.Type = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Type,getData.Type);
-            getData.Title = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Title,getData.Title);
-            getData.Level = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Level,getData.Level);
-            getData.Duration = dto.Duration;
-            getData.Year = dto.Year;
-            getData.FileId = dto.FileId;
-            getData.GradeValueType = dto.GradeValueType;
-            getData.FromNumber = dto.FromNumber;
-            getData.ToNumber = dto.ToNumber;
+
+            //getData = dto.Adapt<UserCourse>();
+            dto.Adapt(getData);
             getData.LastModifiedByUserId = _requestInfo.UserId;
             getData.LastModifiedOnDate = DateTime.Now;
+
+            if (!string.IsNullOrWhiteSpace(dto.Description))
+                getData.Description = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Description, getData.Description);
 
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
@@ -148,12 +137,12 @@ namespace PersonelManagement.Domain
         }
 
 
-        public async Task<PagedResult<UsersCourseOuputDTO>> ListAsync(UsersCourseListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<UserCourseListOuputDTO>> ListAsync(UsersCourseListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
         {
             var PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
             var PageSize = pageSize ?? _pagingSettings.PageSize;
             var data = await _UserCourseRepository.ListAsync(PageIndex, PageSize, dto.UserId, cancellationToken);
-            PagedResult<UsersCourseOuputDTO> PagedData = new PagedResult<UsersCourseOuputDTO>
+            PagedResult<UserCourseListOuputDTO> PagedData = new PagedResult<UserCourseListOuputDTO>
             {
                 CurrentPage = data.CurrentPage,
                 PageCount = data.PageCount,
@@ -167,19 +156,16 @@ namespace PersonelManagement.Domain
                 var filterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
                 if (filterData != null)
                 {
-                    var res = item.Adapt<UsersCourseOuputDTO>();
+                    var res = item.Adapt<UserCourseListOuputDTO>();
                     //res.CourseName = (await RestService.Get<PlaceOuputDTO>(_getWayServiceSettings.AppUrl, $"api/v1/Course/{item.CourseId}", _httpContextAccessor?.HttpContext?.Request.Headers))?.Name ?? "";//TODO
                     res.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
                     res.Description = LanguageManager.FilterByLanguage(item.Description, _requestLanguage.Language).data;
-                    res.CenterName = LanguageManager.FilterByLanguage(item.CenterName, _requestLanguage.Language).data;
-                    res.Level = LanguageManager.FilterByLanguage(item.Level, _requestLanguage.Language).data;
                     PagedData.Results.Add(res);
                 }
             }
             return PagedData;
         }
 
-      
     }
 }
 

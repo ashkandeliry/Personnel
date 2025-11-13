@@ -18,7 +18,6 @@ namespace PersonelManagement.Core.Service
         public Task<List<UserOrganizationOuputDTO>> ListByOrganizationIdAndDisplaynameAsync(long OrganizationId, string? name, CancellationToken cancellationToken);
         public Task<UserOrganizationOuputDTO> GetByUserAndOrganizationId(long userId, long OrganizationId, CancellationToken cancellationToken);
         public Task<List<UserOrganizationOuputDTO>> ListByUserIdAsync(long userId, CancellationToken cancellationToken);
-
     }
 }
 

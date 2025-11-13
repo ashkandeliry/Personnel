@@ -164,10 +164,10 @@ namespace PersonelManagement.Controllers
         }
         
         
-        [HttpPost, Route("GetPersonnelInfo")]
-        public async Task<IActionResult> GetPersonnelInfo([FromBody] GetPersonnelInfoForSalaryInputDTO model)
+        [HttpGet, Route("GetPersonnelInfo")]
+        public async Task<IActionResult> GetPersonnelInfo([FromQuery] GetPersonnelInfoForSalaryInputDTO model, CancellationToken cancellationToken)
         {
-            var result = await _service.GetPersonnelInfo(model);
+            var result = await _service.GetPersonnelInfo(model, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);

@@ -7,6 +7,7 @@ using Service.Core.DataSource;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.QueryHelper;
 using System.Data.SqlClient;
+using Service.Domain;
 namespace Service.Api.Configurations
 {
 	public static class IOC
@@ -157,6 +158,7 @@ namespace Service.Api.Configurations
             services.AddScoped<ISocialMediaRepository, SocialMediaRepository>();
             services.AddScoped<ISocialMediaService, SocialMediaService>();
             services.AddScoped<ISsoService, SsoService>();
+            services.AddScoped(typeof(IElasticSearchService<>), typeof(ElasticSearchService<>));
 
             return services;
         }

@@ -5,7 +5,7 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class UserJobsLog
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public long UserId { get; set; }
 
@@ -17,22 +17,21 @@ public partial class UserJobsLog
 
     public decimal Salary { get; set; }
 
-    public long IndustryId { get; set; }
+    public string Industry { get; set; } = null!;
 
     public bool IsActiveYet { get; set; }
 
     public Guid? WorkSampleFileId { get; set; }
 
-    public long ProvinceId { get; set; }
+    public string Province { get; set; } = null!;
 
-    public long JobGroupId { get; set; }
-
+    public string JobGroup { get; set; } = null!;
 
     public bool IsFullTime { get; set; }
 
     public string? Description { get; set; }
 
-    public long RecordId { get; set; }
+    public int RecordId { get; set; }
 
     public DateTime CreatedOnDate { get; set; }
 
@@ -47,9 +46,4 @@ public partial class UserJobsLog
     public DateTime? DeletedOnDate { get; set; }
 
     public bool IsDelete { get; set; }
-    public long? JobId { get; set; }
-    public int? WorkType { get; set; }
-    public byte RecordStatus { get; set; }
-
-    public bool? IsApproved { get; set; }
 }

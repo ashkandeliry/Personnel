@@ -29,9 +29,16 @@ namespace PersonelManagement.Domain
         {
             UserHealthRecordLog obj = dto.Adapt<UserHealthRecordLog>();
             obj.RecordId = dto.Id;
-			
+			try
+			{
             await _repository.AddAsync(obj, cancellationToken);
 
+			}
+			catch (Exception ex)
+			{
+
+				throw;
+			}
         }
     }
 }

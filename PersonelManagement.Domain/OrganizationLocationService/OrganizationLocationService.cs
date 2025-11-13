@@ -85,7 +85,7 @@ namespace PersonelManagement.Domain
 
         public async Task<OrganizationLocationOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _OrganizationLocationRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.Organization);  
+            var getData = await _OrganizationLocationRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.Organization);
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language);
@@ -97,7 +97,9 @@ namespace PersonelManagement.Domain
                     res.ManagerName = LanguageManager.FilterByLanguage(getData.ManagerName, _requestLanguage.Language).data;
                     res.Description = LanguageManager.FilterByLanguage(getData.Description, _requestLanguage.Language).data;
                     //res.Organization = _mapper.Map<OrganizationOuputDTO_On_OrganizationLocationOuputDTO>(getData.Organization);
-                    //res.Organization = getData.Organization.Adapt<OrganizationOuputDTO_On_OrganizationLocationOuputDTO>();
+                    res.Organization = getData.Organization.Adapt<OrganizationOuputDTO_On_OrganizationLocationOuputDTO>();
+                    res.Organization.Name = LanguageManager.FilterByLanguage(getData.Organization.Name, _requestLanguage.Language).data;
+                    res.Organization.Description = LanguageManager.FilterByLanguage(getData.Organization.Description, _requestLanguage.Language).data;
                     return res;
                 }
                 else
@@ -132,8 +134,8 @@ namespace PersonelManagement.Domain
                     var data = item.Adapt<OrganizationLocationOuputDTO>();
                     data.Description = LanguageManager.FilterByLanguage(item.Description, _requestLanguage.Language).data;
                     data.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
-                    //data.Organization = item.Organization.Adapt<OrganizationOuputDTO_On_OrganizationLocationOuputDTO>();
                     data.ManagerName = LanguageManager.FilterByLanguage(item.ManagerName, _requestLanguage.Language).data;
+                    data.Organization = null;
                     PagedData.Results.Add(data);
                 }
             }

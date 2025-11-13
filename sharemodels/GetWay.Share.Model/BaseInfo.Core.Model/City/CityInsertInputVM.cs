@@ -7,7 +7,7 @@ public class CityInsertInputVM
 {
 
     public string Name{ get; set; }
-    public long ProvinceId{ get; set; }
-    public long CityId{ get; set; }
+    public int ProvinceCode{ get; set; }
+    public int CityCode{ get; set; }
 
 }

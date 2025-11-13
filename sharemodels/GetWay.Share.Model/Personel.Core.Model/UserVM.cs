@@ -43,101 +43,51 @@ namespace GetWay.Core.Model
     }
     public class GetPersonnelInfoForSalaryFiltersDTO
     {
-        [JsonProperty("EmployeeId")]
-        public long EmployeeId { get; set; }
-        [JsonProperty("FullName")]
-        public string FullName { get; set; }
-        [JsonProperty("PositionId")]
-        public int? PositionId { get; set; }
-        [JsonProperty("PositionTitle")]
-        public string? PositionTitle { get; set; }
-        [JsonProperty("JobId")]
-        public int? JobId { get; set; }
-        [JsonProperty("JobTitle")]
-        public string? JobTitle { get; set; }
-        [JsonProperty("OrganizationId")]
-        public int OrganizationId { get; set; }
-        [JsonProperty("EmployementDate")]
-        public DateTime EmployementDate { get; set; }
-        [JsonProperty("OrganizationTitle")]
-        public string OrganizationTitle { get; set; }
+        [JsonProperty("UserId")]
+        public long? UserId { get; set; }
 
-        [JsonProperty("AttachmentId")]
-        public Guid? AttachmentId { get; set; }
+        [JsonProperty("SectionId")]
+        public long? SectionId { get; set; }
+
+        [JsonProperty("Section")]
+        public PersonnelBySectionSplitor? Section { get; set; }
+
+        [JsonProperty("Month")]
+        public int? Month { get; set; }
 
         [JsonProperty("Year")]
         public int? Year { get; set; }
     }
-
-
+   
     public class GetPersonnelInfoForSalaryDTO
     {
         [JsonProperty("EmployeeId")]
         public long EmployeeId { get; set; }
-
+        
         [JsonProperty("FullName")]
         public string FullName { get; set; }
-
+        
         [JsonProperty("PositionId")]
         public int? PositionId { get; set; }
-
+        
         [JsonProperty("PositionTitle")]
         public string? PositionTitle { get; set; }
-
+        
         [JsonProperty("JobId")]
         public int? JobId { get; set; }
-
+        
         [JsonProperty("JobTitle")]
         public string? JobTitle { get; set; }
-
+        
         [JsonProperty("OrganizationId")]
         public int OrganizationId { get; set; }
-
+        
         [JsonProperty("EmployementDate")]
         public DateTime EmployementDate { get; set; }
-
+        
         [JsonProperty("OrganizationTitle")]
         public string? OrganizationTitle { get; set; }
-
-        [JsonProperty("AttachmentId")]
-        public Guid? AttachmentId { get; set; }
-
-        [JsonProperty("TotalAmount")]
-        public decimal? TotalAmount { get; set; }
-
-        [JsonProperty("PaySlipId")]
-        public Guid? PaySlipId { get; set; }
-
-    }
-
-    public class SalaryPaySlipUserFroResportDTO
-    {
-        [JsonProperty("EmployeeId")]
-        public long EmployeeId { get; set; }
         
-        [JsonProperty("FullName")]
-        public string FullName { get; set; }
-        
-        [JsonProperty("PositionId")]
-        public long? PositionId { get; set; }
-        
-        [JsonProperty("PositionTitle")]
-        public string? PositionTitle { get; set; }
-        
-        [JsonProperty("JobId")]
-        public long? JobId { get; set; }
-        
-        [JsonProperty("JobTitle")]
-        public string? JobTitle { get; set; }
-        
-        [JsonProperty("OrganizationId")]
-        public int OrganizationId { get; set; }
-        [JsonProperty("OrganizationTitle")]
-        public string OrganizationTitle { get; set; }
-
-        [JsonProperty("EmployementDate")]
-        public DateTime EmployementDate { get; set; }
-
         [JsonProperty("AttachmentId")]
         public Guid? AttachmentId { get; set; }
 

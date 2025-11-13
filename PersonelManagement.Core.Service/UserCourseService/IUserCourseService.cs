@@ -11,12 +11,12 @@ using GetWay.Share.Model.Personel.Core.Model.EducationVM;
 
 namespace PersonelManagement.Core.Service
 {
-    public interface IUserCourseService : IService<UserCourse, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UsersCourseOuputDTO, UsersCourseListFilterVM, UsersCourseOuputDTO>
+    public interface IUserCourseService : IService<UserCourse, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UserCourseOuputDTO, UsersCourseListFilterVM, UserCourseListOuputDTO>
     {
         public Task<BoolResult> CreateAsync(UsersCourseInsertInputVM model, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<BoolResult> UpdateAsync(long id, UsersCourseUpdateInputVM model, CancellationToken cancellationToken);
-        public Task<PagedResult<UsersCourseOuputDTO>> ListAsync(UsersCourseListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
-        public Task<UsersCourseOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
+        public Task<PagedResult<UserCourseListOuputDTO>> ListAsync(UsersCourseListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
+        public Task<UserCourseOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
     }
 }

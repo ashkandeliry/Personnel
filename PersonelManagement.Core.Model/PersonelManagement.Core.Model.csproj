@@ -23,9 +23,4 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
-  <ItemGroup>
-	  <ProjectReference Include="..\ShareModels\GetWay.Share.Model\GetWay.Share.Model.csproj" />
-	  <ProjectReference Include="..\ShareModels\HrBoxHelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
-  </ItemGroup>
-
 </Project>

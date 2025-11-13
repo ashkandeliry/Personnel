@@ -5,7 +5,7 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class UserAchivement
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public long UserId { get; set; }
 

@@ -41,8 +41,9 @@ namespace GetWay.Share.Model.Personel.Core.Model
 
         public int? Page_Size { get; set; }
     }
-    public class GetUserPositionByPositionIdVM
+    public class GetUserPositionByPositionIdVM: MultiLanguageVM
     {
+        [JsonProperty("PositionId")]
         public int PositionId { get; set; }
         public int? Page_Index { get; set; }
 

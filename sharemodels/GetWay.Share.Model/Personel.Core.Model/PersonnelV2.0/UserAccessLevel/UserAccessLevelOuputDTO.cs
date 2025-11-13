@@ -5,7 +5,7 @@ namespace PersonelManagement.Core.Model;
 
 public class UserAccessLevelOuputDTO
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public byte? LevelType { get; set; }
 

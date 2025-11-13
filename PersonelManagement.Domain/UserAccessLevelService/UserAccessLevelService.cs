@@ -135,7 +135,7 @@ namespace PersonelManagement.Domain
                 var fiterData = LanguageManager.FilterByLanguage(item.UserOrganization.User.FirstName, _requestLanguage.Language);
                 if (fiterData != null && item.DeletedOnDate == null)
                 {
-                    var res = item.Adapt<UserAccessLevelOuputDTO>();
+                    var res = getData.Adapt<UserAccessLevelOuputDTO>();
                     res.UserInfo = new UserInfo_On_UserAccessLevelOuputDTO
                     {
                         FirstName = LanguageManager.FilterByLanguage(item.UserOrganization.User.FirstName, _requestLanguage.Language).data,

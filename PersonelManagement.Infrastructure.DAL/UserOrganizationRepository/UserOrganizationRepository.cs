@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
 using System.Data.Entity.Core.Objects.DataClasses;
 using static PersonelManagement.Core.Model.Position.PositionDapper;
@@ -26,7 +25,7 @@ namespace PersonelManagement.Infrastructure.DAL
 
         public async Task<SPResult<Subsidy_UserOrganization_List_Model>> GetByParam(Subsidy_UserOrganization_List_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserOrganization_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserOrganizationByParams]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserOrganization_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_GetUserOrganizationByParams]", model);
 
             return new SPResult<Subsidy_UserOrganization_List_Model>()
             {

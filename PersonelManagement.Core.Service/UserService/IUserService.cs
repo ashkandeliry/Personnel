@@ -1,18 +1,17 @@
-using HRBoxLibrary.Helper.Utilities;
-using HRBoxLibrary.Helper.Models;
-using Service.Core.Service;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
-using HRBoxLibrary.Helper.Enum;
 using GetWay.Core.Model;
 using GetWay.Share.Model.Personel.Core.Model;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.Utilities;
 using Messaging.Core.Model;
+using PersonelManagement.Core.Model;
+using PersonelManagement.Core.Model.Context;
+using Service.Core.Service;
 namespace PersonelManagement.Core.Service
 {
     public interface IUserService : IService<User, UserInsertInputVM, BoolResult, UserUpdateInputVM, BoolResult, object, BoolResult, object, UserOuputDTO, UserListFilterVM, UserOuputDTO>
     {
         public Task<BoolResult> CreateAsync(UserInsertInputVM dto, CancellationToken cancellationToken);
-        Task<PagedResult<GetPersonnelInfoForSalaryDTO>> GetPersonnelInfo(GetPersonnelInfoForSalaryInputDTO model);
+        Task<PagedResult<GetPersonnelInfoForSalaryDTO>> GetPersonnelInfo(GetPersonnelInfoForSalaryInputDTO model, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<UserOuputDTO?> GetByToken(CancellationToken cancellationToken);
         public Task<UserOuputDTO> GetAsync(long id, CancellationToken cancellationToken);

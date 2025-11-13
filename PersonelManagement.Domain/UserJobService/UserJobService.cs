@@ -20,7 +20,6 @@ using HRBoxLibrary.Helper.ApiTools;
 using Microsoft.AspNetCore.Http;
 using Service.Core.Model.Settings;
 using BaseInfo.Core.Model;
-using GetWay.Share.Model.Models;
 namespace PersonelManagement.Domain
 {
     public class UserJobService : Service<UserJob, UserJobInsertInputVM, BoolResult, UserJobUpdateInputVM, BoolResult, object, BoolResult, object, UserJobOuputDTO, UserJobListFilterVM, UserJobListOuputDTO>, IUserJobService
@@ -60,7 +59,6 @@ namespace PersonelManagement.Domain
                 objUser.LastModifiedOnDate = DateTime.Now;
                 //objUser.RecordStatus = (byte)RecordStatus.On;//TODO
                 objUser.IsDelete = false;
-                objUser.RecordStatus = (byte)RecordStatus.On;
                 objUser.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
                 objUser.CompanyName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.CompanyName);
                 objUser.Description = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Description);
@@ -181,7 +179,6 @@ namespace PersonelManagement.Domain
                 var res = item.Adapt<UserJobListOuputDTO>();
                 res.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
                 res.CompanyName = LanguageManager.FilterByLanguage(item.CompanyName, _requestLanguage.Language).data;
-                res.Description = LanguageManager.FilterByLanguage(item.Description, _requestLanguage.Language).data;
                 //res.ProvinceName = Places.Where(o => o.Id == item.ProvinceId).FirstOrDefault()?.Name;//TODO
                 PagedData.Results.Add(res);
             }

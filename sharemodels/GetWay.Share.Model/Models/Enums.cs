@@ -16,60 +16,6 @@ namespace GetWay.Share.Model.Enums
         Delete
     }
 
-    public enum Relations
-    {
-        [Display(Name = "همسر")]
-        spouse = 1,
-
-        [Display(Name = "افراد تحت تکفل")]
-        Dependent = 2,
-
-        [Display(Name = "آشنایان")]
-        Relatives = 3,
-    }
-    public enum Education
-    {
-        [Display(Name = "سیکل")]
-        MiddleSchoolDiploma = 1,
-        [Display(Name = "دیپلم")]
-        Diploma = 2,
-        [Display(Name = "فوق دیپلم")]
-        AdvancedDiploma = 3,
-        [Display(Name = "لیسانس ")]
-        Bachelor = 4,
-        [Display(Name = "فوق لیسانس")]
-        Master = 5,
-        [Display(Name = "دکتری ")]
-        Doctorate = 6,
-        [Display(Name = "فوق دکتری")]
-        PostDoctorate = 7,
-        [Display(Name = " پروفسور")]
-        Professor = 8,
-    }
-    public enum RelationType
-    {
-        [Display(Name = "همسر")]
-        Spouse = 1,
-        [Display(Name = "افراد تحت تکفل")]
-        Dependents = 2,
-        [Display(Name = "آشنایان")]
-        Relatives = 3,
-    }
-    public enum Relationship
-    {
-        [Display(Name = "فرزند")]
-        Child = 1,
-        [Display(Name = "پدر")]
-        Father = 2,
-        [Display(Name = "مادر")]
-        Mother = 3,
-        [Display(Name = "خواهر")]
-        Sister = 4,
-        [Display(Name = "برادر")]
-        Brother = 5,
-    }
-
-
     public enum ImportDataMetaInfoStatus : byte
     {
         watting,

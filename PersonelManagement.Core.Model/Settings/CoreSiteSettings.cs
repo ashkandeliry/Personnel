@@ -1,5 +1,21 @@
 namespace Service.Core.Model.Settings
 {
+    public class AthenticationServiceSettings
+    {
+        public string AuthHost { get; set; }
+
+    }
+    public class AttachmentServiceSettings
+    {
+        public string AppUrl { get; set; }
+
+    }
+
+    public class GetWayServiceSettings
+    {
+        public string AppUrl { get; set; }
+
+    }
     public class DnnServiceSettings
     {
         public string? SetTokenUrl { get; set; }

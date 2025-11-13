@@ -1,4 +1,5 @@
-using GetWay.Share.Model.Models;
+using Elastic.Clients.Elasticsearch;
+using Elastic.Transport;
 using HRBoxLibrary.Helper.Middleware;
 using HRBoxLibrary.Helper.QueryHelper;
 using HRBoxLibrary.Helper.Settings;
@@ -51,6 +52,14 @@ builder.Services.AddDbContextPool<PersonnelDbv20Context>((serviceProvider, optio
     optionsBuilder.UseInternalServiceProvider(serviceProvider);
 });
 
+#region elasticSearch
+var url = builder.Configuration["ElasticSearch:Url"];
+var settings = new ElasticsearchClientSettings(new Uri(url))
+    .DefaultIndex(builder.Configuration["ElasticSearch:DefaultIndex"])
+    .Authentication(new BasicAuthentication ("elastic", "changeme"));
+var client = new ElasticsearchClient(settings);
+builder.Services.AddSingleton(client);
+#endregion
 if (Environment.UserInteractive)
 {
     string? processName = Process.GetCurrentProcess()?.ProcessName;

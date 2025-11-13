@@ -9,7 +9,6 @@ public class UserJobListOuputDTO
     public string Title { get; set; } = null!;
 
     public string CompanyName { get; set; } = null!;
-    public string Description { get; set; } = null!;
 
     public DateTime StartDate { get; set; }
 

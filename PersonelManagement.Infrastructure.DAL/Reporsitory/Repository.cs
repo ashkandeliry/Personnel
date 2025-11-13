@@ -46,7 +46,6 @@ namespace Service.Infrastructure.DAL.Repositories
 
         public async Task<TEntity> AddEntityAsync(TEntity entity, CancellationToken cancellationToken, bool saveNow = true)
         {
-            
             Assert.NotNull(entity, nameof(entity));
             await Entities.AddAsync(entity, cancellationToken).ConfigureAwait(false);
 
@@ -54,7 +53,6 @@ namespace Service.Infrastructure.DAL.Repositories
                 await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return entity;
-
         }
 
 

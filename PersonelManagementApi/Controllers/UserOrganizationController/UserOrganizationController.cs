@@ -75,7 +75,6 @@ namespace PersonelManagement.Controllers
             }
             return BadRequest(result.errorMessage);
         }
-      
     }
 }
 

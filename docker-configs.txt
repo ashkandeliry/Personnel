@@ -1,0 +1,38 @@
+ # environment:
+      # - REDIS_HOST=personel-management-redis
+      # - REDIS_PORT=6379         # پورت داخل container
+      # - ELASTIC_HOST=personel-management-elasticsearch
+      # - ELASTIC_PORT=9200       # پورت داخل container
+      # - ELASTIC_USERNAME=elastic
+      # - ELASTIC_PASSWORD=StrongPass123
+    # depends_on:
+      # - personelmanagementredis
+      # - personelmanagementelasticsearch
+    # networks:
+      # - personelmanagementnetwork
+
+  # personelmanagementredis:
+    # image: redis:latest
+    # container_name: personel-management-redis
+    # ports:
+      # - "6380:6379"   # پورت host متفاوت، container همچنان روی 6379
+    # networks:
+      # - personelmanagementnetwork
+
+  # personelmanagementelasticsearch:
+    # image: docker.elastic.co/elasticsearch/elasticsearch:9.1.5
+    # container_name: personel-management-elasticsearch
+    # environment:
+      # - discovery.type=single-node
+      # - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      # - ELASTIC_USERNAME=elastic
+      # - ELASTIC_PASSWORD=StrongPass123
+    # ports:
+      # - "9201:9200"
+      # - "9301:9300"
+    # networks:
+      # - personelmanagementnetwork
+
+# networks:
+  # personelmanagementnetwork:
+    # driver: bridge

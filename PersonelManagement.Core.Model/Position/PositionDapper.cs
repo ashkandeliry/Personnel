@@ -1,4 +1,10 @@
-﻿using PersonelManagement.Core.Model.Models.CommonModels;
+﻿using PersonelManagement.Core.Model.Test;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace PersonelManagement.Core.Model.Position
 {
@@ -12,7 +18,16 @@ namespace PersonelManagement.Core.Model.Position
             public PositionAllLowerIds_Dto secondParam { get; set; }
         }
 
-        public class PositionAllLowerParam_Dto : PaginationVM
+        public class ListTotalCount_Model
+        {
+            public int totalRecords { get; set; }
+        }
+        public class Pagination_DTO
+        {
+            public int? pageSize { get; set; }
+            public int? pageIndex { get; set; }
+        }
+        public class PositionAllLowerParam_Dto : Pagination_DTO
         {
             public bool? isDeleted { get; set; }
         }
@@ -23,12 +38,12 @@ namespace PersonelManagement.Core.Model.Position
 
        
 
-        public class PositionLowerInChart_Dto : PaginationVM
+        public class PositionLowerInChart_Dto : Pagination_DTO
         {
             public List<long> positionIds { get; set; }
             public bool? isDeleted { get; set; }
         }
-        public class PositionSearch_Dto: PaginationVM
+        public class PositionSearch_Dto:Pagination_DTO
         {
             public long positionId { get; set; }
             public int? type { get; set; }
@@ -38,39 +53,39 @@ namespace PersonelManagement.Core.Model.Position
             public long positionId { get; set; }
             public int? type { get; set; }
         }
-        public class PositionAllLowerById_Dto : PaginationVM
+        public class PositionAllLowerById_Dto : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
             public int? type { get; set; }
             public int? level { get; set; }
         }
-        public class PositionAllLowerInChart_Dto : PaginationVM
+        public class PositionAllLowerInChart_Dto : Pagination_DTO
         {
             public long parentId { get; set; }
             public bool? isDeleted { get; set; }
         }
-        public class PositionAllLower_Dto : PaginationVM
+        public class PositionAllLower_Dto : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
             public long? orgId { get; set; }
         }
-        public class PositionAllUper_Dto : PaginationVM
+        public class PositionAllUper_Dto : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
         }
-        public class PositionDepartment_Dto : PaginationVM
+        public class PositionDepartment_Dto : Pagination_DTO
         {
             public long orgId { get; set; }
             public long userId { get; set; }
         }
-        public class PositionWithoutParent_Dto : PaginationVM
+        public class PositionWithoutParent_Dto : Pagination_DTO
         {
             public long orgId { get; set; }
         }
-        public class PositionParentUtil_Dto : PaginationVM
+        public class PositionParentUtil_Dto : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
@@ -80,55 +95,55 @@ namespace PersonelManagement.Core.Model.Position
         {
             public List<long> positionIds { get; set; }
         }
-        public class Subsidy_Position_InChart_Input_Model : PaginationVM
+        public class Subsidy_Position_InChart_Input_Model : Pagination_DTO
         {
             public bool? isDeleted { get; set; }
         }
-        public class Subsidy_Position_Search_Input_Model:PaginationVM
+        public class Subsidy_Position_Search_Input_Model:Pagination_DTO
         {
             public long positionId { get; set; }
             public int? type { get; set; }
         }
       
-        public class Subsidy_Position_AllLowerByPositionId_Input_Model : PaginationVM
+        public class Subsidy_Position_AllLowerByPositionId_Input_Model : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
             public int? type { get; set; }
             public int? level { get; set; }
         }
-        public class Subsidy_Position_AllLowerInChart_Input_Model : PaginationVM
+        public class Subsidy_Position_AllLowerInChart_Input_Model : Pagination_DTO
         {
             public long parentId { get; set; }
             public bool? isDeleted { get; set; }
         }
-        public class Subsidy_Position_AllLower_Input_Model : PaginationVM
+        public class Subsidy_Position_AllLower_Input_Model : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
             public long? orgId { get; set; }
         }
-        public class Subsidy_Position_AllUper_Input_Model : PaginationVM
+        public class Subsidy_Position_AllUper_Input_Model : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
         }
-        public class Subsidy_Position_WithoutParent_Input_Model : PaginationVM
+        public class Subsidy_Position_WithoutParent_Input_Model : Pagination_DTO
         {
             public long orgId { get; set; }
         }
-        public class Subsidy_Organization_Department_Input_Model : PaginationVM
+        public class Subsidy_Organization_Department_Input_Model : Pagination_DTO
         {
             public long orgId { get; set; }
             public long userId { get; set; }
         }
-        public class Subsidy_Position_ParentUtil_Input_Model : PaginationVM
+        public class Subsidy_Position_ParentUtil_Input_Model : Pagination_DTO
         {
             public long positionId { get; set; }
             public bool? isDeleted { get; set; }
             public int? type { get; set; }
         }
-        public class Subsidy_Position_List_Input_Model : PaginationVM
+        public class Subsidy_Position_List_Input_Model : Pagination_DTO
         {
             public long? id { get; set; }
             public long? parentId { get; set; }
@@ -234,7 +249,7 @@ namespace PersonelManagement.Core.Model.Position
 
             public bool IsDelete { get; set; }
         }
-        public class Position_DTO : PaginationVM
+        public class Position_DTO : Pagination_DTO
         {
             public long? id { get; set; }
             public long? parentId { get; set; }

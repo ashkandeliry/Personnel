@@ -7,7 +7,7 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class UserJob
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public long UserId { get; set; }
 
@@ -18,15 +18,15 @@ public partial class UserJob
     public DateTime StartDate { get; set; }
     public decimal Salary { get; set; }
 
-    public long IndustryId { get; set; } 
+    public string Industry { get; set; } = null!;
 
     public bool IsActiveYet { get; set; }
 
     public Guid? WorkSampleFileId { get; set; }
 
-    public long ProvinceId { get; set; } 
+    public string Province { get; set; } = null!;
 
-    public long JobGroupId { get; set; } 
+    public string JobGroup { get; set; } = null!;
 
     public bool IsFullTime { get; set; }
 
@@ -47,11 +47,8 @@ public partial class UserJob
     public bool IsDelete { get; set; }
 
     public long? JobId { get; set; }
-    public int? WorkType { get; set; }
-
     public bool? IsApproved { get; set; }
 
-    public byte RecordStatus { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

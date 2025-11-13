@@ -10,7 +10,6 @@ using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Model;
 using Mapster;
-using GetWay.Share.Model.Enums;
 
 namespace PersonelManagement.Domain
 {
@@ -30,7 +29,6 @@ namespace PersonelManagement.Domain
         {
             UserJobsLog obj = dto.Adapt<UserJobsLog>();
             obj.RecordId = dto.Id;
-            obj.RecordStatus=(byte)RecordStatus.On;
             obj.Id = 0;
             await _repository.AddAsync(obj, cancellationToken);
         }

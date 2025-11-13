@@ -1,5 +1,4 @@
 ﻿using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.Models;
 using GetWay.Share.Model.Notification;
 using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper;

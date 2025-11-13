@@ -94,9 +94,9 @@ namespace PersonelManagement.Domain
             {
                 stateEnums = StringGenerator.GetIntListFromText(states).ToArray();
             }
-            var users = await _userRepository.SearchUsers(new Core.Model.User.UserDapper.Filter_User_Model { orgId = orgId , displayName = name , pageIndex = 1 , pageSize = 1000 });
+            var users = await _UserDetailRepository.SearchByOrganizationIdAndDisplayName(orgId, cancellationToken, name, "", 1, int.MaxValue, stateEnums);
 
-            foreach (var item in users.data.result)
+            foreach (var item in users.Results)
             {
                 var userItem = _mapper.Map<SmallUserDto>(item);
                 userList.Add(userItem);

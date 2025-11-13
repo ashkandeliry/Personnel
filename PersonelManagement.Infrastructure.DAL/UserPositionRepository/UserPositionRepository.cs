@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
 using System.Collections.Generic;
 using System.Data;
@@ -32,7 +31,7 @@ namespace PersonelManagement.Infrastructure.DAL
 
         public async Task<SPResult<Subsidy_UserPosition_List_Model>> GetByParam(Subsidy_UserPosition_List_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
             return new SPResult<Subsidy_UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
@@ -47,7 +46,7 @@ namespace PersonelManagement.Infrastructure.DAL
 
         public async Task<SPResult<Subsidy_UserPosition_List_Model>> GetUpperUserIdsInChart(Subsidy_UserPosition_InChart model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
             return new SPResult<Subsidy_UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
@@ -63,7 +62,7 @@ namespace PersonelManagement.Infrastructure.DAL
 
         public async Task<SPResult<Subsidy_UserPosition_Id_Model>> GetUpperUserIdsInChart(Subsidy_UserPosition_Id_InChart model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
             return new SPResult<Subsidy_UserPosition_Id_Model>()
             {
                 isSuccessful = result.isSuccessful,
@@ -77,7 +76,7 @@ namespace PersonelManagement.Infrastructure.DAL
         }
         public async Task<SPResult<Subsidy_UserPosition_List_Model>> SearchAllLowerUserPositions(Subsidy_UserPosition_Id_InChart model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_SearchAllLowerUserPositions]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_SearchAllLowerUserPositions]", model);
             return new SPResult<Subsidy_UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
@@ -111,7 +110,7 @@ namespace PersonelManagement.Infrastructure.DAL
                 orgId = organizationId,
                 pageSize = int.MaxValue,
             };
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCount_Model>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
 
             var data = result.dataT
                 .Select(x=> new UserPosition()

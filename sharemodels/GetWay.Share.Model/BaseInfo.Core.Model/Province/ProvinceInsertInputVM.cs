@@ -6,7 +6,7 @@ namespace BaseInfo.Core.Model;
 public class ProvinceInsertInputVM
 {
 
-    public string Name { get; set; }
-    public long ProvinceId { get; set; }
+    public string Name{ get; set; }
+    public int ProvinceCode{ get; set; }
 
 }

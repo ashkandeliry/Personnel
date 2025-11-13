@@ -23,7 +23,7 @@ namespace PersonelManagement.Infrastructure.DAL
         public async Task<List<UsersSatisfaction>> List(int year, int month, int? userId, CancellationToken cancellationToken)
         {
             if (userId == null)
-                return await Table.Where(w => w.CreatedOnDate.Year == year && w.CreatedOnDate.Month == month).ToListAsync(cancellationToken);
+                return await Table.Where(w => w.CreatedOnDate.Year == year && w.CreatedOnDate.Month == month && w.UserId == userId).Include(i => i.User).ToListAsync(cancellationToken);
             else
                 return await Table.Where(w => w.CreatedOnDate.Year == year && w.CreatedOnDate.Month == month && w.UserId == userId).ToListAsync(cancellationToken);
         }

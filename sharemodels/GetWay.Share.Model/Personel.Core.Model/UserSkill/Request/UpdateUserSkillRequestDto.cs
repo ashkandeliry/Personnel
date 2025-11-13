@@ -10,7 +10,5 @@ namespace PersonelManagement.Core.Model
     {
         public int UserId { get; set; }
         public int SkillId { get; set; }
-        public byte Level { get; set; }
-        public int Grade { get; set; }
     }
 }

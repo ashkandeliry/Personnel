@@ -11,7 +11,7 @@ using GetWay.Share.Model.Personel.Core.Model.EducationVM;
 
 namespace PersonelManagement.Core.Service
 {
-    public interface IUserCourseLogService : IService<UserCourseLog, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UsersCourseOuputDTO, UsersCourseListFilterVM, UsersCourseOuputDTO>
+    public interface IUserCourseLogService : IService<UserCourseLog, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UserCourseOuputDTO, UsersCourseListFilterVM, UserCourseListOuputDTO>
     {
         public Task CreateAsync(UserCourse model, CancellationToken cancellationToken);
     }

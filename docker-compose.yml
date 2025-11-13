@@ -1,0 +1,12 @@
+
+
+services:
+  personelmanagementapi:
+    image: personelmanagementnew
+    build:
+      context: .  # مسیر نسبی به Dockerfile
+      dockerfile: PersonelManagementApi/Dockerfile
+    container_name: personelmanagementapi
+    ports:
+      - "5000:80"   # ASP.NET معمولا روی 80 ران میشه داخل container
+   

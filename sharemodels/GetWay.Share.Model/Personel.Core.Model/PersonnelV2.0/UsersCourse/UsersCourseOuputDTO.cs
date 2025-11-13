@@ -3,21 +3,20 @@ using System.Collections.Generic;
 
 namespace PersonelManagement.Core.Model;
 
-public class UsersCourseOuputDTO
+public class UserCourseOuputDTO
 {
-    public int Id { get; set; }
+    public long Id { get; set; }
 
     public long UserId { get; set; }
 
-    public string? Type { get; set; }
+    public string Title { get; set; }
 
-    public string? Title { get; set; }
+    public long CourseId { get; set; }
+    public long InstitutionId { get; set; }
 
-    public string? Level { get; set; }
+    public int? Level { get; set; }
 
     public int? Duration { get; set; }
-
-    public string? CenterName { get; set; }
 
     public int? Year { get; set; }
 
@@ -33,20 +32,20 @@ public class UsersCourseOuputDTO
 
     public DateTime CreatedOnDate { get; set; }
 
-    public long CreatedByUserId { get; set; }
-
-    public long? LastModifiedByUserId { get; set; }
-
     public DateTime? LastModifiedOnDate { get; set; }
 
-    //public User_On_UsersCourseGetInputVM User { get; set; } = null!;
-
 }
-
-public class User_On_UsersCourseGetInputVM
+public class UserCourseListOuputDTO
 {
-    public string FirstName { get; set; } = null!;
+    public long Id { get; set; }
 
-    public string LastName { get; set; } = null!;
-    public string DisplayName { get; set; } = null!;
+    public long UserId { get; set; }
+
+    public string Title { get; set; }
+
+    public string CourseName { get; set; }
+
+    public int? Year { get; set; }
+
+    public string? Description { get; set; }
 }

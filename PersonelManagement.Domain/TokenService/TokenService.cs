@@ -36,11 +36,9 @@ namespace PersonelManagement.Domain
         {
             var obj = dto.Adapt<Token>();
             //var obj = _mapper.Map<Token>(dto);
-            obj.Id = Guid.NewGuid();
             obj.CreatedByUserId = _requestInfo.UserId;
             obj.CreatedOnDate = DateTime.Now;
             obj.RecordStatus = (byte)RecordStatus.On;
-
             await _TokenRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }

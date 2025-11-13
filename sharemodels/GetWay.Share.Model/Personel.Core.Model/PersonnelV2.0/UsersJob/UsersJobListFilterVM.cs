@@ -1,9 +1,0 @@
-
-using HRBoxLibrary.Helper.Models;
-
-namespace PersonelManagement.Core.Model
-{
-    public class UsersJobListFilterVM
-    {
-    }
-}

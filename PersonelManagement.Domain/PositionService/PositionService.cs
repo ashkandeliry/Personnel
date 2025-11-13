@@ -1,11 +1,13 @@
 using GetWay.Core.Model;
 using GetWay.Share.Model;
 using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
 using HRBoxLibrary.Helper.Settings;
+using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +16,10 @@ using MultiLanguage.Helper;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Model.Test;
 using PersonelManagement.Core.Service;
 using Service.Domain;
+using System.Security.Cryptography.Xml;
 using System.Transactions;
 using static PersonelManagement.Core.Model.Position.PositionDapper;
 
@@ -261,8 +265,13 @@ namespace PersonelManagement.Domain
             obj.RecordStatus = (byte)RecordStatus.On;
             obj.Name = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Name);
             obj.JobName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.JobName);
-            obj.Color = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Color);
-            await _positionRepository.AddEntityAsync(obj, cancellationToken);
+
+            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+            {
+                var result = await _positionRepository.AddEntityAsync(obj, cancellationToken);
+                await _positionLogService.CreateAsync(result, cancellationToken);
+                transaction.Complete();
+            }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -344,10 +353,9 @@ namespace PersonelManagement.Domain
 
             if (!string.IsNullOrWhiteSpace(dto.Name))
                 getData.Name = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Name, getData.Name);
+
             if (!string.IsNullOrWhiteSpace(dto.JobName))
                 getData.JobName = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.JobName, getData.JobName);
-            if (!string.IsNullOrWhiteSpace(dto.Color))
-                getData.Color = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Color, getData.Color);
 
             dto.Adapt(getData);
 
@@ -431,11 +439,11 @@ namespace PersonelManagement.Domain
             List<SmallUserDto> searchResult = new List<SmallUserDto>();
 
             var states = new int[] { (int)UserOrganizationState.Employee, (int)UserOrganizationState.UserEmployee };
-            var users = await _userRepository.SearchUsers(new Core.Model.User.UserDapper.Filter_User_Model { orgId = _requestInfo.OrganizationId, displayOrRoleName = DisplayNameOrRoleName, pageIndex = PageIndex, pageSize = PageSize });
+            var users = await _userDetailRepository
+                .SearchByOrganizationIdAndDisplayName(_requestInfo.OrganizationId, cancellationToken, DisplayNameOrRoleName, "", PageIndex, PageSize, states);
 
-            //mr Deliry
-           // searchResult = (List<SmallUserDto>)users.data.result.OrderBy(x => x.CurentOrgRoleNames);
-            searchResult = null;
+            searchResult = (List<SmallUserDto>)users.Results.OrderBy(x => x.CurentOrgRoleNames);
+
             return searchResult;
         }
     }

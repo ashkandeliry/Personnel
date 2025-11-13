@@ -5,10 +5,9 @@ namespace PersonelManagement.Core.Model;
 
 public class DocumentInsertInputVM
 {
-    public int DocumentTypeId { get; set; }
+    public long DocumentTypeId { get; set; }
+    public long UserId { get; set; }
 
     public Guid FileId { get; set; }
-
-    public long UserId { get; set; }
 
 }

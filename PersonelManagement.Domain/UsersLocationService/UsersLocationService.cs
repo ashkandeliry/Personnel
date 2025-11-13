@@ -1,22 +1,21 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
-using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
+using HRBoxLibrary.Helper.Utilities;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
-using Mapster;
-using MapsterMapper;
 using Microsoft.Extensions.Options;
-using MultiLanguage.Helper;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Service;
+using HRBoxLibrary.Helper.Extensions;
 using Service.Domain;
+using MapsterMapper;
+using PersonelManagement.Core.Service;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Model;
+using GetWay.Share.Model.Enums;
+using GetWay.Share.Model;
+using HRBoxLibrary.Helper.Enum;
+using MultiLanguage.Helper;
 using System.Transactions;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-
+using HRBoxLibrary.Helper;
+using Mapster;
 namespace PersonelManagement.Domain
 {
     public class UsersLocationService : Service<UsersLocation, UsersLocationInsertInputVM, BoolResult, UsersLocationUpdateInputVM, BoolResult, object, BoolResult, object, UsersLocationOuputDTO, UsersLocationListFilterVM, UsersLocationOuputDTO>, IUsersLocationService
@@ -26,18 +25,14 @@ namespace PersonelManagement.Domain
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IRequestLanguage _requestLanguage;
-
         public UsersLocationService(IUsersLocationRepository UsersLocationRepository, IRequestInfo requestInfo,
-            IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IUsersLocationsLogService usersLocationsLogRepository, IRequestLanguage requestLanguage) : base(UsersLocationRepository, mapper)
+            IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IUsersLocationsLogService usersLocationsLogRepository) : base(UsersLocationRepository, mapper)
         {
             _UsersLocationRepository = UsersLocationRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
             _usersLocationsLogRepository = usersLocationsLogRepository;
-            _requestLanguage = requestLanguage;
-
         }
 
         public async Task<BoolResult> CreateAsync(UsersLocationInsertInputVM dto, CancellationToken cancellationToken)
@@ -48,8 +43,6 @@ namespace PersonelManagement.Domain
             usersLocation.CreatedOnDate = DateTime.Now;
             usersLocation.RecordStatus = (byte)RecordStatus.On;
             usersLocation.IsDelete = false;
-            usersLocation.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
-            usersLocation.Address = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Address);
 
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
@@ -88,8 +81,6 @@ namespace PersonelManagement.Domain
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var res = getData.Adapt<UsersLocationOuputDTO>();
-                res.Address = LanguageManager.FilterByLanguage(getData.Address, _requestLanguage.Language).data;
-                res.Title = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language).data;
                 //var res = _mapper.Map<UsersLocationOuputDTO>(getData);
                 return res;
             }
@@ -115,14 +106,6 @@ namespace PersonelManagement.Domain
                 RowCount = getData.RowCount,
                 TotalCount = getData.TotalCount
             };
-            foreach (var data in getData.Results)
-            {
-                    var res = data.Adapt<UsersLocationOuputDTO>();
-                    res.Address = LanguageManager.FilterByLanguage(data.Address, _requestLanguage.Language).data;
-                    res.Title = LanguageManager.FilterByLanguage(data.Title, _requestLanguage.Language).data;
-                    PagedData.Results.Add(res);
-                
-            }
             return PagedData;
         }
 
@@ -133,8 +116,7 @@ namespace PersonelManagement.Domain
                 return null;
             if (getData.User.DeletedOnDate != null || getData.User.IsDelete == true)
                 throw new Exception("داده مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد");
-            getData.Title = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
-            getData.Address = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Address, getData.Address);
+
             //getData = dto.Adapt<UsersLocation>();
             dto.Adapt(getData);
 

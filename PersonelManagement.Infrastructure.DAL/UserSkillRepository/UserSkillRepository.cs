@@ -8,23 +8,15 @@ using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
 using System.Drawing.Printing;
 using GetWay.Share.Model.Personel.Core.Model.UserSkill.Response;
-using HRBoxLibrary.Helper.QueryHelper;
-using HRBoxLibrary.Helper.Models;
-using PersonelManagement.Core.Model.Models.CommonModels;
-using PersonelManagement.Core.Model.Models.SkillModels;
 
 namespace PersonelManagement.Infrastructure.DAL
 {
     public class UserSkillRepository : Repository<UserSkill>, IUserSkillRepository
     {
-        private readonly IUnitOfWork _unitOfWork;
         public UserSkillRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo) : base(dbContext, requestInfo)
         {
         }
-        public UserSkillRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo, IUnitOfWork unitOfWork) : base(dbContext, requestInfo)
-        {
-            _unitOfWork = unitOfWork;
-        }
+
         public async Task<PagedResult<UserSkill>> List(int PageIndex, int Pagesize, long UserId, CancellationToken cancellationToken)
         {
             int TotalCount = 0;
@@ -36,20 +28,14 @@ namespace PersonelManagement.Infrastructure.DAL
             return await Table.Where(w => !w.IsDelete && w.UserId == userId && w.SkillId == skillId).Include(i => i.Skill).FirstOrDefaultAsync(cancellationToken);
         }
 
-
-        public async Task<SPResult<UserSkill_List_Model>> GetByParams(UserSkill_List_Input_Dal_Model model)
+        public Task<List<long?>> GetAllUserSkillAsync(long usreId, int type, CancellationToken cancellationToken)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserSkillVM, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserSkillsByParams]", model);
-            return new SPResult<UserSkill_List_Model>()
-            {
-                isSuccessful = result.isSuccessful,
-                errorMessage = result.errorMessage,
-                data = new UserSkill_List_Model()
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords
-                }
-            };
+            throw new NotImplementedException();
+        }
+
+        public Task<List<GetUserSkillPercentResponseDto>> SearchUserSkillByType(long userId, int type, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
         }
 
         //TODO move to sp

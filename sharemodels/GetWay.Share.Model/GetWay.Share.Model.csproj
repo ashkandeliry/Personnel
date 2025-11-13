@@ -23,7 +23,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\HrBoxHelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
+	  <ProjectReference Include="..\hrboxhelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
 	</ItemGroup>
 
 

@@ -4,6 +4,6 @@ public class CityOuputDTO
 {
     public long Id { get; set; }
     public string Name { get; set; }
-    public long ProvinceId { get; set; }
-    public long CityId { get; set; }
+    public int ProvinceCode { get; set; }
+    public int CityCode { get; set; }
 }

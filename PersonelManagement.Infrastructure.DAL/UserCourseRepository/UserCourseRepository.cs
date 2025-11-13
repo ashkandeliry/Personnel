@@ -19,8 +19,8 @@ public class UserCourseRepository : Repository<UserCourse>, IUsersCourseReposito
     public async Task<PagedResult<UserCourse>> ListAsync(int PageIndex, int Pagesize, long UserId, CancellationToken cancellationToken = default)
     {
         int TotalCount = 0;
-        TotalCount = await Table.Where(w => w.UserId == UserId && w.DeletedOnDate == null).CountAsync(cancellationToken);
-        return await Table.Where(w => w.UserId == UserId && w.DeletedOnDate == null).GetPagedAsync(PageIndex, Pagesize , TotalCount, cancellationToken);
+        TotalCount = await Table.Where(w => w.UserId == UserId && !w.IsDelete).CountAsync(cancellationToken);
+        return await Table.Where(w => w.UserId == UserId && !w.IsDelete).GetPagedAsync(PageIndex, Pagesize , TotalCount, cancellationToken);
 
     }
 }

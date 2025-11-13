@@ -152,6 +152,7 @@ namespace PersonelManagement.Domain
 
             //getData = dto.Adapt<UserHealth>();
             dto.Adapt(getData);
+
             getData.LastModifiedByUserId = _requestInfo.UserId;
             getData.UserId = dto.UserId;
             getData.LastModifiedOnDate = DateTime.Now;
@@ -257,7 +258,6 @@ namespace PersonelManagement.Domain
                     res.Ecg = LanguageManager.FilterByLanguage(getData.Ecg, _requestLanguage.Language).data;
                     res.BloodLipidLevel = LanguageManager.FilterByLanguage(getData.BloodLipidLevel, _requestLanguage.Language).data;
                     res.BloodIronLevel = LanguageManager.FilterByLanguage(getData.BloodIronLevel, _requestLanguage.Language).data;
-                    res.VisionTest = LanguageManager.FilterByLanguage(getData.VisionTest, _requestLanguage.Language).data;
                     res.User = new User_On_UsersHealthGetInputVM
                     {
                         DisplayName = LanguageManager.FilterByLanguage(getData.User.DisplayName, _requestLanguage.Language).data,

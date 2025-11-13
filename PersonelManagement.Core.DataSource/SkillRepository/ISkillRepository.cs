@@ -1,12 +1,14 @@
-using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.Utilities;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.SkillModels;
+using PersonelManagement.Core.Model;
 using Service.Core.DataSource;
 namespace PersonelManagement.Core.DataSource
 {
     public interface ISkillRepository : IRepository<Skill>
     {
-        Task<SPResult<Skill_List_Model>> GetByParams(Skill_List_Input_Model model);
+        Task<PagedResult<Skill>> List(int PageIndex, int Pagesize, CancellationToken cancellationToken);
+        Task<PagedResult<Skill>> RootListByType(int type, int PageIndex, int Pagesize, CancellationToken cancellationToken);
+        Task<PagedResult<Skill>> ListByParentIdAndType(long parentId, int type, int PageIndex, int Pagesize, CancellationToken cancellationToken);
     }
 }
 

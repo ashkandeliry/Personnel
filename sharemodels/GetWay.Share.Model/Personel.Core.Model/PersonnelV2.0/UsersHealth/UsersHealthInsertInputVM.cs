@@ -39,21 +39,14 @@ public class UsersHealthInsertInputVM
 
     public string? Ecg { get; set; }
 
-    public bool? BloodLipid { get; set; }
     public string? BloodLipidLevel { get; set; }
 
-    public bool? BloodSugar { get; set; }
-
-    public bool? BloodIron { get; set; }
     public string? BloodIronLevel { get; set; }
-
-    public bool? VitaminD { get; set; }
-    public string? VitaminDLevel { get; set; }
-    public string? Description { get; set; }
 
     public Guid? FileId { get; set; }
 
     public DateTime? Date { get; set; }
 
+    public string? Description { get; set; }
 
 }

@@ -6,15 +6,17 @@ namespace PersonelManagement.Core.Model;
 
 public class UsersCourseInsertInputVM
 {
-    public string? Type { get; set; }
+    public int UserId { get; set; }
 
-    public string? Title { get; set; }
+    public string Title { get; set; }
 
-    public string? Level { get; set; }
+    public long CourseId { get; set; }
+
+    public long InstitutionId { get; set; }
+
+    public int? Level { get; set; }
 
     public int? Duration { get; set; }
-
-    public string? CenterName { get; set; }
 
     public int? Year { get; set; }
 

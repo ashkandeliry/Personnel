@@ -27,7 +27,7 @@ namespace PersonelManagement.Domain
         public async Task CreateAsync(UserOrganization dto, CancellationToken cancellationToken)
         {
             UserOrganizationLog obj = dto.Adapt<UserOrganizationLog>();
-            obj.RecordId = dto.Id;
+            obj.RecordId = dto.UserId;
             await _UserOrganizationLogRepository.AddAsync(obj, cancellationToken);
         }
 

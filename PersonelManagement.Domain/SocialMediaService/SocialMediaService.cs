@@ -1,20 +1,21 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
-using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
+using HRBoxLibrary.Helper.Utilities;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
-using Mapster;
-using MapsterMapper;
 using Microsoft.Extensions.Options;
-using MultiLanguage.Helper;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Service;
+using HRBoxLibrary.Helper.Extensions;
 using Service.Domain;
+using MapsterMapper;
+using PersonelManagement.Core.Service;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Model;
+using MultiLanguage.Helper;
 using System.Transactions;
+using HRBoxLibrary.Helper.Enum;
+using GetWay.Share.Model.Enums;
+using HRBoxLibrary.Helper;
+using GetWay.Share.Model;
+using Mapster;
 namespace PersonelManagement.Domain
 {
     public class SocialMediaService : Service<SocialMedium, SocialMediaInsertInputVM, BoolResult, SocialMediaUpdateInputVM, BoolResult, object, BoolResult, object, SocialMediaOuputDTO, SocialMediaListFilterVM, SocialMediaOuputDTO>, ISocialMediaService
@@ -135,14 +136,10 @@ namespace PersonelManagement.Domain
 
             //getData = dto.Adapt<SocialMedium>();
 
-            var filterData = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language);
-            if (filterData != null)
-            {
-                if (!string.IsNullOrWhiteSpace(dto.Title))
-                    getData.Title = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
-            }
-            dto.Adapt(getData);
+            if (!string.IsNullOrWhiteSpace(dto.Title))
+                getData.Title = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
 
+            dto.Adapt(getData);
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
 
