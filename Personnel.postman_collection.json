@@ -1,0 +1,197 @@
+{
+	"info": {
+		"_postman_id": "2cb8338b-654b-498c-89b7-8b46687002fe",
+		"name": "Personnel",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "44328278",
+		"_collection_link": "https://hrbox0.postman.co/workspace/HRBOX-Workspace~ebab9a39-6059-4643-9cf1-eb07cd78a080/collection/44328278-2cb8338b-654b-498c-89b7-8b46687002fe?action=share&source=collection_link&creator=44328278"
+	},
+	"item": [
+		{
+			"name": "Peronnel",
+			"item": [
+				{
+					"name": "GetTokenByUserName",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Language",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"UserName\": \"user1\",\r\n  \"Password\": \"123\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:4233/api/v1/Sso/GetTokenByUserName",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "4233",
+							"path": [
+								"api",
+								"v1",
+								"Sso",
+								"GetTokenByUserName"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetTokenByOrganization/1469",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Language",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "AccessToken",
+								"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6InVzZXIxIiwiVXNlcklkIjoiMSIsIlBvc2l0aW9uSWQiOiIiLCJPcmdhbml6YXRpb25JZCI6IiIsIm5iZiI6MTc0NjExNTYyMCwiZXhwIjoxNzQ2MTIyODIwLCJpYXQiOjE3NDYxMTU2MjAsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCIsImF1ZCI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCJ9.PP5zGV89VVI1T_lCbVoPGZOtr0CjE-4rl9RToaWqoHw",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:4233/api/v1/Sso/GetTokenByOrganization/1469",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "4233",
+							"path": [
+								"api",
+								"v1",
+								"Sso",
+								"GetTokenByOrganization",
+								"1469"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetTokenByUserPosition/14103",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Language",
+								"value": "1",
+								"type": "text"
+							},
+							{
+								"key": "AccessToken",
+								"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6InVzZXIxIiwiVXNlcklkIjoiMSIsIlBvc2l0aW9uSWQiOiIiLCJPcmdhbml6YXRpb25JZCI6IjE0NjkiLCJuYmYiOjE3NDYxMTU4NDEsImV4cCI6MTc0NjEyMzA0MSwiaWF0IjoxNzQ2MTE1ODQxLCJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjUyMDgiLCJhdWQiOiJodHRwOi8vbG9jYWxob3N0OjUyMDgifQ.IyXFVZoXX3RP-9O8ElanNRua-A4T1Fpe5Gq6Z6sRG_I",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:4233/api/v1/Sso/GetTokenByUserPosition/14103",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "4233",
+							"path": [
+								"api",
+								"v1",
+								"Sso",
+								"GetTokenByUserPosition",
+								"14103"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Authorize",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "AccessToken",
+								"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6InVzZXIxIiwiVXNlcklkIjoiMSIsIlBvc2l0aW9uSWQiOiIxNDEwMyIsIk9yZ2FuaXphdGlvbklkIjoiMTQ2OSIsIm5iZiI6MTc0NjExNTk4MywiZXhwIjoxNzQ2MTIzMTgzLCJpYXQiOjE3NDYxMTU5ODMsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCIsImF1ZCI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCJ9.G7Jj3v3Kz2mHdC2_9tQwAARL1r3rLXS2RtRT4Ib3ZbU",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:4233/api/v1/Sso/Authorize",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "4233",
+							"path": [
+								"api",
+								"v1",
+								"Sso",
+								"Authorize"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "getContacts",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "AccessToken",
+								"value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6InVzZXIxIiwiVXNlcklkIjoiMSIsIlBvc2l0aW9uSWQiOiIxNDEwMyIsIk9yZ2FuaXphdGlvbklkIjoiMTQ2OSIsIm5iZiI6MTc0NjExNTk4MywiZXhwIjoxNzQ2MTIzMTgzLCJpYXQiOjE3NDYxMTU5ODMsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCIsImF1ZCI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTIwOCJ9.G7Jj3v3Kz2mHdC2_9tQwAARL1r3rLXS2RtRT4Ib3ZbU",
+								"type": "text"
+							},
+							{
+								"key": "Language",
+								"value": "1",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "http://localhost:4233/api/v1/User/getContacts",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "4233",
+							"path": [
+								"api",
+								"v1",
+								"User",
+								"getContacts"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

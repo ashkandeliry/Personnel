@@ -1,0 +1,3 @@
+[submodule "hrboxhelper"]
+	path = hrboxhelper
+	url = https://bitbucket.hrbox.me/scm/microservices/hrboxhelper.git

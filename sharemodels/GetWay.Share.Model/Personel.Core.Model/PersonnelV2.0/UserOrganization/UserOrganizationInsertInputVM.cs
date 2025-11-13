@@ -1,0 +1,36 @@
+
+using System.Collections.Generic;
+
+namespace PersonelManagement.Core.Model;
+
+public class UserOrganizationInsertInputVM
+{
+    public long UserId { get; set; }
+
+    public int? OrganizationId { get; set; }
+
+    public DateTime? ExpirationDate { get; set; }
+
+    public int? ExtraGrade { get; set; }
+
+    public DateTime? ExtraGradeExpiration { get; set; }
+
+    public int? MaximumFloatingGrade { get; set; }
+
+    public int? OrganizationScaleId { get; set; }
+
+    public int? JobSimilarityScore { get; set; }
+
+    public int? OrganizationSizeScore { get; set; }
+
+    public int? RemainingLeave { get; set; }
+
+    public string? InsuranceId { get; set; }
+
+    public bool? IsAdmin { get; set; }
+
+    public int? DefaultOrganizationId { get; set; }
+
+    public int? PersonnelCode { get; set; }
+
+}

@@ -1,0 +1,11 @@
+
+using System.Collections.Generic;
+using HRBoxLibrary.Helper.Models;
+
+namespace PersonelManagement.Core.Model;
+
+public class LocationTypeInsertInputVM
+{
+    public string? Title { get; set; }
+
+}
