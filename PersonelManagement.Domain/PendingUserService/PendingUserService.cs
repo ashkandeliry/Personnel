@@ -1,22 +1,12 @@
-using HRBoxLibrary.Helper.Utilities;
+using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
 using MapsterMapper;
-using PersonelManagement.Core.Service;
+using Microsoft.Extensions.Options;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using HRBoxLibrary.Helper;
-using MultiLanguage.Helper;
-using HRBoxLibrary.Helper.Enum;
-using GetWay.Share.Model.Enums;
-using System.Transactions;
-using GetWay.Share.Model;
-using static HRBoxLibrary.Helper.Utilities.ResultModel;
-using Mapster;
+using PersonelManagement.Core.Service;
+using Service.Domain;
 
 namespace PersonelManagement.Domain
 {
@@ -29,7 +19,7 @@ namespace PersonelManagement.Domain
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
         public PendingUserService(IPendingUserRepository pendingUserRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IPackageLogService packageLogService, IRequestLanguage requestLanguage) : base(pendingUserRepository, mapper)
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(pendingUserRepository, mapper)
         {
             _pendingUserRepository = pendingUserRepository;
             _pagingSettings = pagingSettings.Value;

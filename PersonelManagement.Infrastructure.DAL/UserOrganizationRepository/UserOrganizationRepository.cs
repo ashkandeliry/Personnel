@@ -1,17 +1,12 @@
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Extensions;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
-using HRBoxLibrary.Helper.Utilities;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
-using System.Data.Entity.Core.Objects.DataClasses;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
-using static PersonelManagement.Core.Model.UserOrganization.UserOrganizationDapper;
 
 namespace PersonelManagement.Infrastructure.DAL
 {
@@ -24,15 +19,15 @@ namespace PersonelManagement.Infrastructure.DAL
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<SPResult<Subsidy_UserOrganization_List_Model>> GetByParam(Subsidy_UserOrganization_List_Input_Model model)
+        public async Task<SPResult<UserOrganizationListDTO>> GetByParam(UserOrganizationListFilterVm model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserOrganization_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserOrganizationByParams]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserOrganizationOutPutDTO, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserOrganizationByParams]", model);
 
-            return new SPResult<Subsidy_UserOrganization_List_Model>()
+            return new SPResult<UserOrganizationListDTO>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserOrganization_List_Model()
+                data = new UserOrganizationListDTO()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
@@ -40,10 +35,47 @@ namespace PersonelManagement.Infrastructure.DAL
             };
         }
 
+        public async Task<List<UserOrganization>> GetByUserIdAsync(long UserId, CancellationToken cancellationToken)
+        {
+            return await Table.Include(i => i.Organization).Where(w => w.UserId == UserId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
 
-        public async Task<UserOrganization?> GetByUserAndOrganizationId(long OrganizationId, long UserId, CancellationToken cancellationToken)
+
+        public async Task<UserOrganization> GetByPersonnelCodeAsync(int personnelCode, int organizationId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.PersonnelCode == personnelCode && w.OrganizationId == organizationId && w.DeletedOnDate == null).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        public async Task<List<UserOrganization>> GetAllForElasticsAsync(CancellationToken cancellationToken)
+        {
+            return await Table.AsNoTracking().Where(w => w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+        public async Task<UserOrganization?> GetByUserAndOrganizationId(int OrganizationId, long UserId, CancellationToken cancellationToken)
         {
             return await Table.Where(w => w.UserId == UserId && w.OrganizationId == OrganizationId).FirstOrDefaultAsync();
+        }
+        public async Task<UserOrganization?> GetByOrganizationId(int OrganizationId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.OrganizationId == OrganizationId).FirstOrDefaultAsync();
+        }
+        public async Task<List<UserOrganization>> GetByOrganizationIdListAsync(int organizationId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.OrganizationId == organizationId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+        public async Task<bool> ExistsAsync(long userId, int organizationId, CancellationToken cancellationToken)
+        {
+            return await Table
+                .AnyAsync(uo =>
+                    uo.UserId == userId &&
+                    uo.OrganizationId == organizationId &&
+                    uo.IsDelete == false,
+                    cancellationToken
+                );
+        }
+        public async Task<UserOrganization> GetByUserOrganizationId(int userOrganizationId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.Id == userOrganizationId && w.DeletedOnDate == null)
+                .Include(x => x.Organization).FirstOrDefaultAsync(cancellationToken);
         }
     }
 }

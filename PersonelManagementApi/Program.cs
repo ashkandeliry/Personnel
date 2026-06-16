@@ -1,6 +1,8 @@
-using GetWay.Share.Model.Models;
+using Elastic.Clients.Elasticsearch;
+using Elastic.Transport;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.Processor.Core.Model;
 using HRBoxLibrary.Helper.Middleware;
-using HRBoxLibrary.Helper.QueryHelper;
 using HRBoxLibrary.Helper.Settings;
 using Mapster;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -15,7 +17,7 @@ using PersonelManagement.Core.Model.Context;
 using PersonelManagementApi.Configurations;
 using Service.Api.Configurations;
 using Service.Api.Versioning;
-using Service.Core.Model.Settings;
+using Service.Infrastructure.DAL;
 using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Globalization;
@@ -51,6 +53,14 @@ builder.Services.AddDbContextPool<PersonnelDbv20Context>((serviceProvider, optio
     optionsBuilder.UseInternalServiceProvider(serviceProvider);
 });
 
+#region elasticSearch
+var url = builder.Configuration["ElasticSearch:Url"];
+var settings = new ElasticsearchClientSettings(new Uri(url))
+    .DefaultIndex(builder.Configuration["ElasticSearch:DefaultIndex"])
+    .Authentication(new BasicAuthentication("elastic", "changeme"));
+var client = new ElasticsearchClient(settings);
+builder.Services.AddSingleton(client);
+#endregion
 if (Environment.UserInteractive)
 {
     string? processName = Process.GetCurrentProcess()?.ProcessName;
@@ -141,8 +151,6 @@ builder.Services.AddCors();
 
 #region Dependency Injection
 
-builder.Services.AddHttpContextAccessor();
-
 builder.Services.AddIocConfig();
 
 
@@ -231,7 +239,9 @@ builder.Services.AddAuthentication(options =>
             ValidateAudience = true,
             ValidAudience = _siteSetting.Jwt.Issuer,
             ValidIssuer = _siteSetting.Jwt.Issuer,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_siteSetting.Jwt.Key))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_siteSetting.Jwt.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
         };
         options.Events = new JwtBearerEvents
         {
@@ -240,6 +250,7 @@ builder.Services.AddAuthentication(options =>
                 context.HandleResponse();
                 context.Response.StatusCode = 401;
                 context.Response.ContentType = "application/json";
+
                 DefaultContractResolver contractResolver = new DefaultContractResolver
                 {
                     NamingStrategy = new CamelCaseNamingStrategy()
@@ -317,6 +328,10 @@ builder.Services.AddCors(options =>
 });
 var app = builder.Build();
 
+var connectionString = builder.Configuration.GetConnectionString("Main");
+if (!string.IsNullOrWhiteSpace(connectionString))
+    DbUpdater.DbUpServiceRunner(connectionString);
+
 
 app.UseCors("AllowAll");
 //if (app.Environment.IsDevelopment())
@@ -329,6 +344,7 @@ app.UseExceptionHandlingMiddleware();
 //}
 
 //app.UseAuthorization();
+
 
 app.MapControllers();
 

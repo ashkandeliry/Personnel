@@ -1,21 +1,18 @@
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using Microsoft.AspNetCore.Mvc;
-using CoreApiResponse;
-using HRBoxLibrary.Helper.Models;
-using Service.Api.Controllers;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
+using Personel.Core.Model;
 using PersonelManagement.Core.Service;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class SocialMediaController : GenericController<SocialMedium, SocialMediaInsertInputVM, BoolResult, SocialMediaUpdateInputVM, BoolResult, object, BoolResult, object, SocialMediaOuputDTO, SocialMediaListFilterVM, SocialMediaOuputDTO>
+    public class SocialMediaController : BaseController
     {
         private readonly ISocialMediaService _service;
-        public SocialMediaController(ISocialMediaService service) : base(service)
+        public SocialMediaController(ISocialMediaService service)
         {
             _service = service;
         }
@@ -23,7 +20,7 @@ namespace PersonelManagement.Controllers
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] SocialMediaInsertInputVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] SocialMediaInsertInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
             if (!result.Data)
@@ -32,7 +29,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] SocialMediaUpdateInputVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update([FromRoute] long id, [FromBody] SocialMediaUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
             if (result == null)
@@ -43,7 +40,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
             if (result == null)
@@ -54,7 +51,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
             if (result == null)
@@ -64,9 +61,9 @@ namespace PersonelManagement.Controllers
 
         [HttpGet]
         [Route("List")]
-        public override async Task<IActionResult> PagedList([FromQuery] SocialMediaListFilterVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> PagedList([FromQuery] PaginationVM dto, CancellationToken cancellationToken)
         {
-            var result = await _service.ListAsync(dto, pageSize, pageIndex, cancellationToken);
+            var result = await _service.ListAsync(dto, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);

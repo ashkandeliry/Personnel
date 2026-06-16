@@ -1,42 +1,44 @@
-using HRBoxLibrary.Helper.Utilities;
+
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
-using MapsterMapper;
-using PersonelManagement.Core.Service;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using HRBoxLibrary.Helper;
-using MultiLanguage.Helper;
-using HRBoxLibrary.Helper.Enum;
-using GetWay.Share.Model.Enums;
-using System.Transactions;
-using GetWay.Share.Model;
-using static HRBoxLibrary.Helper.Utilities.ResultModel;
+using HRBoxLibrary.Helper.Utilities;
 using Mapster;
+using MapsterMapper;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Service;
+using Service.Domain;
+using System.Transactions;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Domain
 {
     public class PackageService : Service<Package, PackageInsertInputVM, BoolResult, PackageUpdateInputVM, BoolResult, object, BoolResult, object, PackageOuputDTO, PackageListFilterVM, PackageOuputDTO>, IPackageService
     {
         private readonly IPackageRepository _PackageRepository;
+        private readonly IPackageRoleRepository _PackageRoleRepository;
+        private readonly IOrganizationRepository _OrganizationRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IPackageLogService _packageLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
-        public PackageService(IPackageRepository PackageRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IPackageLogService packageLogService, IRequestLanguage requestLanguage) : base(PackageRepository, mapper)
+        public PackageService(IPackageRepository PackageRepository, IPackageRoleRepository PackageRoleRepository, IOrganizationRepository OrganizationRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(PackageRepository, mapper)
         {
+            _OrganizationRepository = OrganizationRepository;
             _PackageRepository = PackageRepository;
+            _PackageRoleRepository = PackageRoleRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _packageLogService = packageLogService;
             _requestLanguage = requestLanguage;
         }
 
@@ -60,12 +62,8 @@ namespace PersonelManagement.Domain
                 Price = dto.Price
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _PackageRepository.AddEntityAsync(obj, cancellationToken);
-                await _packageLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _PackageRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -74,16 +72,17 @@ namespace PersonelManagement.Domain
             var getData = await _PackageRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _PackageRoleRepository.GetByPackageId(id, cancellationToken);
+            var HasDependency = await _OrganizationRepository.GetByPackageId(id, cancellationToken);
+            if (hasDependency.Count > 0 | HasDependency.Count > 0)
+            {
+                throw new Exception("35");
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PackageRepository.UpdateAsync(getData, cancellationToken);
-                await _packageLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _PackageRepository.UpdateAsync(getData, cancellationToken);
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -99,8 +98,8 @@ namespace PersonelManagement.Domain
                 {
                     var res = getData.Adapt<PackageOuputDTO>();
                     //var res = _mapper.Map<PackageOuputDTO>(getData);
-                    res.Name = LanguageManager.FilterByLanguage(getData.Name,_requestLanguage.Language).data;
-                    res.Description = LanguageManager.FilterByLanguage(getData.Description,_requestLanguage.Language).data;
+                    res.Name = LanguageManager.FilterByLanguage(getData.Name, _requestLanguage.Language).data;
+                    res.Description = LanguageManager.FilterByLanguage(getData.Description, _requestLanguage.Language).data;
                     return res;
                 }
                 else
@@ -111,10 +110,10 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<PagedResult<PackageOuputDTO>> ListAsync(PackageListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<PackageOuputDTO>> ListAsync(PackageListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _PackageRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -158,14 +157,10 @@ namespace PersonelManagement.Domain
             getData.MaxAdminNumber = dto.MaxAdminNumber;
             getData.MaxJobIdNumber = dto.MaxJobIdNumber;
             getData.MaxUserNumber = dto.MaxUserNumber;
+            getData.MonthsDuration = dto.MonthsDuration;
             getData.Price = dto.Price;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PackageRepository.UpdateAsync(getData, cancellationToken);
-                await _packageLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _PackageRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

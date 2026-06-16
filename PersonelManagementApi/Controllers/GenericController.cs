@@ -1,7 +1,7 @@
-using HRBoxLibrary.Helper.Attributes;
-using HRBoxLibrary.Helper.Enum;
 using Microsoft.AspNetCore.Mvc;
 using Service.Core.Service;
+using GetWay.Share.Model.GeneralModels;
+
 namespace Service.Api.Controllers
 {
     public class GenericController<Entity, CreateRequestDto, CreateResponseDto, UpdateRequestDto, UpdateResponseDto, DeleteRequestDto, DeleteResponseDto, GetRequestDto, GetResponseDto, PagedListRequestDto, PagedListResponseDto>

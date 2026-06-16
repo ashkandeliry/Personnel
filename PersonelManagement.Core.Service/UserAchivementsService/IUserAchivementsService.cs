@@ -6,7 +6,7 @@ using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Model;
 using Service.Core.Service;
 using Microsoft.AspNetCore.Mvc;
-
+using Personel.Core.Model;
 
 namespace PersonelManagement.Core.Service
 {
@@ -15,7 +15,8 @@ namespace PersonelManagement.Core.Service
         public Task<BoolResult> CreateAsync(CreateUserAchivementsVM model, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<BoolResult> UpdateAsync(long id, UpdateUserAchivementsVM model, CancellationToken cancellationToken);
-        public Task<PagedResult<UserAchivementsDto>> ListAsync(UserAchivementsListVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
         public Task<UserAchivementsDto> GetAsync(long id, CancellationToken cancellationToken);
+        public Task<ServiceResult<UserAchivementsDtoList>> GetByParams(UserAchivementsListVM model);
+
     }
 }

@@ -1,11 +1,9 @@
-﻿using GetWay.Core.Model;
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.FileManager;
-using GetWay.Share.Model.Models;
+﻿using GetWay.Share.Model.FileManager;
+using GetWay.Share.Model.GeneralModels;
 using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.ApiTools;
+using HRBoxLibrary.Helper.Elastics;
 using HRBoxLibrary.Helper.Encryption;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Extensions;
@@ -19,50 +17,56 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
 using Newtonsoft.Json;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models;
 using PersonelManagement.Core.Service;
-using Service.Core.Model.Settings;
-using Service.Domain;
-using System.Drawing.Printing;
 using System.Transactions;
-using static GetWay.Core.Model.Enums;
-using static PersonelManagement.Core.Model.User.UserDapper;
+using static Personel.Core.Model.Enums;
+using AttachmentVM = GetWay.Share.Model.GeneralModels.CommonModels.AttachmentVM;
+
+
 namespace PersonelManagement.Domain
 {
-    public class UserService : Service<User, UserInsertInputVM, BoolResult, UserUpdateInputVM, BoolResult, object, BoolResult, object, UserOuputDTO, UserListFilterVM, UserOuputDTO>, IUserService
+    public class UserService : BaseService, IUserService
     {
         private readonly IUserRepository _UserRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
-        private readonly IUsersLogService _usersLogService;
-        private readonly IUserDetailService _userDetailService;
         private readonly IPendingUserSevice _pendingUserRepository;
-        private readonly IUserOrganizationService _userOrganizationService;
         private readonly IUserRelationService _userRelationService;
         private readonly IOrganizationService _organizationService;
         private readonly GetWayServiceSettings getWayServiceSettings;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IDocumentTypeService _documentTypeService;
+        private readonly IUserPositionRepository _UserPositionRepository;
+        private readonly IGenericElasticService<User> _elasticSearch;
+        private readonly IUserCourseService _userCourseService;
+        private readonly IUserEducationService _userEducationService;
+        private readonly IUserSkillService _userSkillService;
+        private readonly IUsersLocationService _usersLocationService;
+        private readonly IUserAchivementsService _userAchivementsService;
+        private readonly IUserHealthParametersService _userHealthParametersService;
+        private readonly IUsersSocialMediaService _usersSocialMediaService;
         private readonly IDocumentService _documentService;
-        private readonly IUserDetailRepository _userDetailRepository;
-        // private readonly IPlaces _placeService;
+        private readonly IUserOrganizationService _userOrganizationService;
+        private readonly IUserDetailService _userDetailService;
 
-
-        public UserService(IUserRepository UserRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IUsersLogService usersLogService, IOptionsSnapshot<GetWayServiceSettings> sersetting,
+        public UserService(IUserRepository UserRepository, IGenericElasticService<User> elasticSearch, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo, IOptionsSnapshot<GetWayServiceSettings> sersetting,
             IUserDetailService userDetailService, IRequestLanguage requestLanguage, IPendingUserSevice pendingUser,
          IHttpContextAccessor httpContextAccessor, IUserOrganizationService userOrganizationService,
-         IOrganizationService organizationService, IUserRelationService userRelationService, IDocumentService documentService, IUserDetailRepository userDetailRepository) : base(UserRepository, mapper)
+         IOrganizationService organizationService, IUserRelationService userRelationService, IDocumentService documentService,
+         IUserPositionRepository userPositionRepository, IDocumentTypeService documentTypeService, IUserCourseService userCourseService,
+         IUserEducationService userEducationService, IUserSkillService userSkillService, IUsersSocialMediaService usersSocialMediaService,
+         IUsersLocationService usersLocationService, IUserAchivementsService userAchivementsService, IUserHealthParametersService userHealthParametersService) //: base(UserRepository, mapper)
         {
             _UserRepository = UserRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _usersLogService = usersLogService;
             _userDetailService = userDetailService;
             _requestLanguage = requestLanguage;
             _pendingUserRepository = pendingUser;
@@ -72,187 +76,322 @@ namespace PersonelManagement.Domain
             _organizationService = organizationService;
             _documentService = documentService;
             _userRelationService = userRelationService;
-            _userDetailRepository = userDetailRepository;
+            _UserPositionRepository = userPositionRepository;
+            _documentTypeService = documentTypeService;
+            _userCourseService = userCourseService;
+            _userEducationService = userEducationService;
+            _userSkillService = userSkillService;
+            _usersSocialMediaService = usersSocialMediaService;
+            _usersLocationService = usersLocationService;
+            _userAchivementsService = userAchivementsService;
+            _userHealthParametersService = userHealthParametersService;
+            _elasticSearch = elasticSearch;
         }
 
-        public async Task<BoolResult> CreateAsync(UserInsertInputVM dto, CancellationToken cancellationToken)
+        public async Task<BoolResult> CreateAsync(UserInputVM dto, CancellationToken cancellationToken)
         {
+
             var getByUsername = await _UserRepository.GetByUserName(dto.Username, cancellationToken);
             if (getByUsername != null)
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "177" };//کد ملی تکراری است
 
-            User objUser = dto.Adapt<User>();
-            objUser.CreatedByUserId = _requestInfo.UserId;
-            objUser.CreatedOnDate = DateTime.Now;
-            objUser.RecordStatus = (byte)RecordStatus.On;
-            objUser.IsDelete = false;
-            objUser.FirstName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.FirstName);
-            objUser.LastName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.LastName);
-
-            UserDetailInsertInputVM objUserDetail = dto.Detail.Adapt<UserDetailInsertInputVM>();
+            UserDetailInputVM objUserDetail = dto.Detail.Adapt<UserDetailInputVM>();
             objUserDetail.Biography = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Detail.Biography);
-            objUser.Password = new Encryptor().Encrypt(dto.Password, Hash_.EncryptionHashKey());
 
+            var objUser = DataMapping(dto, null, DataMappingMode.Create);
+
+            User result = null;
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
-                var result = await _UserRepository.AddEntityAsync(objUser, cancellationToken);
+                result = await _UserRepository.AddEntityAsync(objUser, cancellationToken);
                 objUserDetail.UserId = result.UserId;
+
                 await _userDetailService.CreateAsync(objUserDetail, cancellationToken);
                 transaction.Complete();
             }
+            await new UserElasticsHelper(_elasticSearch, _UserRepository).ElasticIndexer(result, _requestLanguage, cancellationToken);
+
+            var esFilterVm = new ElasticUserFilterVM
+            {
+                userId = result.UserId
+            };
+            var esRes = await new UserElasticsHelper(_elasticSearch, _UserRepository).ElasticFilter(esFilterVm, 1, 10);
+
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-
-        public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
+        public async Task<BoolResult> UpdateAsync(long id, UserInputVM dto, CancellationToken cancellationToken)
         {
             var getData = await _UserRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.UserDetails);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
-            if (getData.UserDetails.Count > 0)
+            getData = DataMapping(dto, getData, DataMappingMode.Update);
+
+            UserDetailInputVM? userDetailUpdateInputVM = null;
+            if (dto.Detail != null)
             {
-                long userDetailId = getData.UserDetails.First().Id;
-                await _userDetailService.DeleteAsync(userDetailId, cancellationToken);
+                userDetailUpdateInputVM = new UserDetailInputVM();
+                userDetailUpdateInputVM = dto.Detail.Adapt<UserDetailInputVM>();
+                userDetailUpdateInputVM.Biography = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Detail.Biography);
             }
-            getData.DeletedOnDate = DateTime.Now;
-            getData.IsDelete = true;
-            getData.DeletedByUserId = _requestInfo.UserId;
+
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
                 await _UserRepository.UpdateAsync(getData, cancellationToken);
-                await _usersLogService.CreateAsync(getData, cancellationToken);
+                if (userDetailUpdateInputVM != null && getData.UserDetails != null)
+                {
+                    if (getData.UserDetails.Count > 0)
+                        await _userDetailService.UpdateAsync(getData.UserDetails.First().Id, userDetailUpdateInputVM, cancellationToken);
+                }
+                transaction.Complete();
+            }
+            await new UserElasticsHelper(_elasticSearch, _UserRepository).ElasticIndexer(getData, _requestLanguage, cancellationToken);
+
+            return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+        }
+        public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
+        {
+            var getData = await _UserRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id },
+                x => x.UserDetails,
+                x => x.UserCourses,
+                x => x.UserEducations,
+                x => x.UserSkills,
+                x => x.UsersLocations,
+                x => x.UserAchivements,
+                x => x.UserHealthParameters,
+                x => x.UsersSocialMedia,
+                x => x.UserPositions,
+                x => x.Documents
+            );
+
+            if (getData == null || getData.DeletedOnDate != null)
+                throw new Exception("167"); // user not found
+
+            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+            {
+                if (getData.UserDetails != null && getData.UserDetails.Any())
+                {
+                    await _userDetailService.DeleteAsync(getData.UserDetails.First().Id, cancellationToken);
+                }
+
+                if (getData.UserOrganizations != null && getData.UserOrganizations.Any())
+                {
+                    foreach (var org in getData.UserOrganizations)
+                    {
+                        await _userOrganizationService.DeleteAsync(org.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UserCourses != null && getData.UserCourses.Any())
+                {
+                    foreach (var course in getData.UserCourses)
+                    {
+                        await _userCourseService.DeleteAsync(course.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UserEducations != null && getData.UserEducations.Any())
+                {
+                    foreach (var education in getData.UserEducations)
+                    {
+                        await _userEducationService.DeleteAsync(education.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UserSkills != null && getData.UserSkills.Any())
+                {
+                    foreach (var skill in getData.UserSkills)
+                    {
+                        await _userSkillService.DeleteAsync(skill.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UsersLocations != null && getData.UsersLocations.Any())
+                {
+                    foreach (var location in getData.UsersLocations)
+                    {
+                        await _usersLocationService.DeleteAsync(location.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UserAchivements != null && getData.UserAchivements.Any())
+                {
+                    foreach (var achivement in getData.UserAchivements)
+                    {
+                        await _userAchivementsService.DeleteAsync(achivement.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UserHealthParameters != null && getData.UserHealthParameters.Any())
+                {
+                    foreach (var health in getData.UserHealthParameters)
+                    {
+                        await _userHealthParametersService.DeleteAsync(health.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.UsersSocialMedia != null && getData.UsersSocialMedia.Any())
+                {
+                    foreach (var social in getData.UsersSocialMedia)
+                    {
+                        await _usersSocialMediaService.DeleteAsync(social.Id, cancellationToken);
+                    }
+                }
+
+                if (getData.Documents != null && getData.Documents.Any())
+                {
+                    foreach (var document in getData.Documents)
+                    {
+                        await _documentService.DeleteAsync(document.Id, cancellationToken);
+                    }
+                }
+                getData.IsDelete = true;
+                getData.DeletedOnDate = DateTime.UtcNow;
+                getData.DeletedByUserId = _requestInfo.UserId;
+
+                await _UserRepository.UpdateAsync(getData, cancellationToken);
+
                 transaction.Complete();
             }
 
+
+
+            await _elasticSearch.DeleteAsync(getData.UserId.ToString());
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+        }
+
+        public async Task<UserOuputDTO> GetByPersonelCodeAsync(int code, int organizationId, CancellationToken cancellationToken)
+        {
+            var userId = await _userOrganizationService.GetByPersonnelCodeAsync(code, organizationId, cancellationToken);
+            if (userId == null)
+                return null;
+            return await GetAsync(userId.Value, cancellationToken);
+        }
+
+        public async Task<UserMinimizedInfoOuputDTO> GetMinimizedInfoAsync(long id, CancellationToken cancellationToken)
+        {
+            UserMinimizedInfoOuputDTO? result = null;
+
+            var getData = await _UserRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.UserDetails);
+            if (getData != null && getData.DeletedOnDate == null)
+            {
+                result = new UserMinimizedInfoOuputDTO();
+                result = getData.Adapt<UserMinimizedInfoOuputDTO>();
+
+                Guid? fileId = getData.UserDetails.First().FileId;
+                if (fileId != null)
+                {
+                    var Attachment = await _documentService.GetFileAsync(fileId.Value, cancellationToken);
+                    result.Profiles = new List<AttachmentVM>();
+                    result.Profiles.Add(new AttachmentVM { url = Attachment.url });
+                }
+            }
+
+            return result;
         }
         public async Task<UserOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _UserRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.UserDetails);
             if (getData != null && getData.DeletedOnDate == null)
             {
-                var fiterData = LanguageManager.FilterByLanguage(getData.FirstName, _requestLanguage.Language);
-                if (fiterData != null)
+                var res = getData.Adapt<UserOuputDTO>();
+
+                Guid? fileId = getData.UserDetails.First().FileId;
+                AttachmentVM userProfile = new AttachmentVM();
+                if (fileId != null)
                 {
-                    var res = getData.Adapt<UserOuputDTO>();
-                    res.FirstName = LanguageManager.FilterByLanguage(getData.FirstName, _requestLanguage.Language).data;
-                    res.LastName = LanguageManager.FilterByLanguage(getData.LastName, _requestLanguage.Language).data;
-                    if (getData.UserDetails.Count > 0)
+                    var Attachment = await _documentService.GetFileAsync(fileId.Value, cancellationToken);
+                    userProfile.url = Attachment.url;
+                }
+
+
+                var inputModel = new UserPosition_List_Input_Model
+                {
+                    userId = getData.UserId,
+                    pageSize = 10,
+                    pageIndex = 1
+                };
+
+                var positions = await _UserPositionRepository.GetByParam(new UserPosition_List_Input_Model
+                {
+                    userId = res.UserId,
+                    pageIndex = 1,
+                    pageSize = 100
+                });
+                res.UserPosition = new List<UserPositionDto>();
+                if (positions.isSuccessful)
+                {
+                    foreach (var pos in positions.data.result)
                     {
-                        res.Detail = getData.UserDetails.First().Adapt<UserOuputDTO_On_UserDetailOuputDTO>();
-                        //res.Detail = _mapper.Map<UserOuputDTO_On_UserDetailOuputDTO>(getData.UserDetails.First());
-                        res.Detail.Biography = LanguageManager.FilterByLanguage(getData.UserDetails.First().Biography, _requestLanguage.Language).data;
+                        res.UserPosition.Add(new UserPositionDto
+                        {
+                            Id = pos.Id,
+                            PositionId = pos.PositionId,
+                            PositionName = LanguageManager.FilterByLanguage(pos.Name, _requestLanguage.Language)?.data,
+                            UserId = pos.UserId
+                        });
                     }
-                    return res;
                 }
 
-            }
-            return null;
-        }
-
-        public async Task<PagedResult<UserOuputDTO>> ListAsync(UserListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
-        {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
-
-            var getData = await _UserRepository.List(PageIndex, PageSize, cancellationToken);
-            if (getData.Results.Count <= 0)
-                return null;
-
-            PagedResult<UserOuputDTO> PagedData = new PagedResult<UserOuputDTO>
-            {
-                CurrentPage = getData.CurrentPage,
-                PageCount = getData.PageCount,
-                PageSize = getData.PageSize,
-                RowCount = getData.RowCount,
-                TotalCount = getData.TotalCount
-            };
-            foreach (var item in getData.Results)
-            {
-                var fiterData = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language);
-                if (fiterData != null && item.DeletedOnDate == null)
+                res.FirstName = LanguageManager.FilterByLanguage(getData.FirstName, _requestLanguage.Language).data;
+                res.LastName = LanguageManager.FilterByLanguage(getData.LastName, _requestLanguage.Language).data;
+                res.Profiles = new List<AttachmentVM>();
+                res.Profiles.Add(userProfile);
+                if (getData.UserDetails.Count > 0)
                 {
-                    var data = item.Adapt<UserOuputDTO>();
-                    data.FirstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language).data;
-                    data.LastName = LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language).data;
-                    PagedData.Results.Add(data);
+                    res.Detail = getData.UserDetails.First().Adapt<UserOuputDTO_On_UserDetailOuputDTO>();
+                    //res.Detail = _mapper.Map<UserOuputDTO_On_UserDetailOuputDTO>(getData.UserDetails.First());
+                    res.Detail.Biography = LanguageManager.FilterByLanguage(getData.UserDetails.First().Biography, _requestLanguage.Language).data;
                 }
+                return res;
+
             }
-            return PagedData;
-
+            else
+                throw new Exception("167");//user not found
         }
-
-        public async Task<BoolResult> UpdateAsync(long id, UserUpdateInputVM dto, CancellationToken cancellationToken)
+        public async Task<List<SmallUserDto>> GetAllEmployee(string states, string name, CancellationToken cancellationToken)
         {
-            var getData = await _UserRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.UserDetails);
-            if (getData == null || getData.DeletedOnDate != null)
-                return null;
-
-            if (!string.IsNullOrWhiteSpace(dto.FirstName))
-                getData.FirstName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.FirstName, getData.FirstName);
-
-            if (!string.IsNullOrWhiteSpace(dto.LastName))
-                getData.LastName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.LastName, getData.LastName);
-
-            getData.Password = new Encryptor().Encrypt(dto.Password, Hash_.EncryptionHashKey());
-            dto.Adapt(getData);
-
-            getData.LastModifiedByUserId = _requestInfo.UserId;
-            getData.LastModifiedOnDate = DateTime.Now;
-
-            UserDetailUpdateInputVM? userDetailUpdateInputVM = null;
-            long? userDetailId = null;
-            if (dto.Detail != null)
+            List<SmallUserDto> userList = new List<SmallUserDto>();
+            var user = await _UserRepository.GetByIdAsync(cancellationToken, _requestInfo.UserId);
+            var stateEnums = new int[] { (int)UserOrganizationState.Employee, (int)UserOrganizationState.UserEmployee };
+            if (states != "-1" && !string.IsNullOrEmpty(states) && states != null && states != "")
             {
-                userDetailUpdateInputVM = new UserDetailUpdateInputVM();
-                userDetailUpdateInputVM = dto.Detail.Adapt<UserDetailUpdateInputVM>();
-                userDetailId = getData.UserDetails.First().Id;
+                stateEnums = StringGenerator.GetIntListFromText(states).ToArray();
             }
+            var users = await _UserRepository.SearchUsers(new Filter_User_Model { orgId = user.DefaultOrganizationId, pageIndex = 1, pageSize = 1000 });
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
+            foreach (var item in users.data.result)
             {
-                await _UserRepository.UpdateAsync(getData, cancellationToken);
-                await _usersLogService.CreateAsync(getData, cancellationToken);
-                if (userDetailUpdateInputVM != null && userDetailId != null)
-                    await _userDetailService.UpdateAsync((long)userDetailId, userDetailUpdateInputVM, cancellationToken);
-                transaction.Complete();
+                var userItem = _mapper.Map<SmallUserDto>(item);
+                userItem.FirstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language).data;
+                userItem.LastName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language).data;
+                userList.Add(userItem);
             }
-            return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+            return userList;
         }
+
+
+
         public async Task<UserOuputDTO?> GetByToken(CancellationToken cancellationToken)
         {
-            var getData = await _UserRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
-            if (getData == null)
-            {
-                return null;
-            }
-            var fiterData = LanguageManager.FilterByLanguage(getData.FirstName, _requestLanguage.Language);
-            if (fiterData != null)
-            {
-                var data = getData.Adapt<UserOuputDTO>();
-                data.FirstName = LanguageManager.FilterByLanguage(getData.FirstName, _requestLanguage.Language).data;
-                data.LastName = LanguageManager.FilterByLanguage(getData.LastName, _requestLanguage.Language).data;
-                data.DisplayName = LanguageManager.FilterByLanguage(getData.DisplayName, _requestLanguage.Language).data;
-                return data;
-            }
-            return null;
+            return await GetAsync(_requestInfo.UserId, cancellationToken);
         }
 
         public async Task<BoolResult> UserRegistration(CreateRegistration model, CancellationToken cancellationToken)
         {
             if (ExtValidators.IsNationalCode(model.NationalCode) == false)
             {
-                return new BoolResult() { Data = false, Message = "NationalCode Not Valid" };
+                return new BoolResult() { Data = false, Message = "176" };//NationalCode Not Valid
             }
             var getCmpByNatioalCode = await _UserRepository.GetByNationalCodeAsync(model.NationalCode, cancellationToken);
             if (getCmpByNatioalCode != null)
-                return new BoolResult() { Data = false, Message = "NationalCode Is Reapeat" };
+                return new BoolResult() { Data = false, Message = "177" };//NationalCode Is Reapeat
             getCmpByNatioalCode = await _UserRepository.GetByMobileAsync(model.Mobile, cancellationToken);
             if (getCmpByNatioalCode != null)
-                return new BoolResult() { Data = false, Message = "Mobile Is Reapeat" };
+                return new BoolResult() { Data = false, Message = "178" };//Mobile Is Reapeat
             var user = _mapper.Map<User>(model);
             user.CreatedOnDate = DateTime.UtcNow;
             user.LastModifiedOnDate = DateTime.UtcNow;
-            user.DisplayName = LanguageManager.ModelNormalizer(model.FirstName + " " + model.LastName, _requestLanguage.Language);
             user.Username = model.NationalCode;
             user.FirstName = LanguageManager.ModelNormalizer(model.FirstName, _requestLanguage.Language);
             user.LastName = LanguageManager.ModelNormalizer(model.LastName, _requestLanguage.Language);
@@ -286,55 +425,29 @@ namespace PersonelManagement.Domain
             penduser = new PendingUser();
             penduser.Username = model.NationalCode;
             penduser.ExpireDate = DateTime.UtcNow.AddMinutes(20);
-            penduser.UserData = new PendingUserDto(user, userDetail, userOrganization, organization).ToJson();
+
+            var userModel = _mapper.Map<User_Get_Model>(user);
+            var userDetailModel = _mapper.Map<UserDetail_Get_Model>(userDetail);
+            var userOrganizationModel = _mapper.Map<UserOrganization_Get_Model>(userOrganization);
+            var organizationModel = _mapper.Map<Organization_Get_Model>(organization);
+            penduser.UserData = new PendingUserDto(userModel, userDetailModel, userOrganizationModel, organizationModel).ToJson();
             penduser.OtpCode = new Random().Next(100000, 999999).ToString();
             await _pendingUserRepository.Create(penduser, cancellationToken);
+            //to do deliry
             return new BoolResult { Data = true, Message = $"Test Environment Otp:{penduser.OtpCode}-AppHash:{model.AppHash}" };
-        }
-
-        public async Task<UserDTO> Get(int id, Language language, CancellationToken cancellationToken)
-        {
-            var _userData = await _UserRepository.GetByIdAsync(cancellationToken, id);
-            if (_userData == null)
-                throw new Exception("101");
-
-            var _userDitaile = await _userDetailService.GetByUserIdAsync(_userData.UserId, cancellationToken);
-            if (_userDitaile == null)
-                throw new Exception("101");
-
-            var _userOrgData = await _userOrganizationService.ListByUserIdAsync(id, cancellationToken);
-
-            var filterByLang = LanguageManager.FilterByLanguage(_userData.FirstName, language);
-            if (filterByLang == null)
-                throw new Exception("102");
-
-            UserDTO _data = _mapper.Map<UserDTO>(_userData);
-            _data.DisplayName = LanguageManager.TryGetValueByLanguage(_userData.DisplayName, language);
-            _data.FirstName = LanguageManager.TryGetValueByLanguage(_userData.FirstName, language);
-            _data.LastName = LanguageManager.TryGetValueByLanguage(_userData.LastName, language);
-            _data.userDetail = _mapper.Map<UserDetailDTO>(_userDitaile);
-            _data.userOrganization = _userOrgData.Select(o => o.Adapt<UserOrganizationDTO>()).ToList();
-            _data.userPosition = _userData.UserPositions.Select((o) =>
-            {
-                var t = o.Adapt<UserPositionDto>();
-                t.PositionName = LanguageManager.TryGetValueByLanguage(o.Position?.JobName, language);
-                return t;
-            }
-            ).ToList();
-            return _data;
         }
 
         public async Task<UserChildRelationDTO> GetUserChildRelation(long id, CancellationToken cancellationToken)
         {
             var getUserInfo = await _UserRepository.GetByIdAsync(cancellationToken, id);
             if (getUserInfo == null)
-                throw new Exception("101");
+                throw new Exception("167");//user not found
             var getRelations = await _userRelationService.GetChildren(id, cancellationToken);
             if (getRelations.Count <= 0)
-                throw new Exception("125");
+                throw new Exception("181");//برای این کاربر، هیچ فرزندی ثبت نشده است
 
             if (getUserInfo.UserDetails == null)
-                throw new Exception("126");
+                throw new Exception("182");//اطلاعات تکمیلی کاربر موجود نمی‌باشد
 
             var getChildInfo = await _UserRepository.GetByListUserId(getRelations.Select(s => s.UserIdSecondSide).ToList(), cancellationToken);
 
@@ -345,147 +458,63 @@ namespace PersonelManagement.Domain
             {
                 var getUserDetailes = await _userDetailService.GetByUserIdAsync(item.UserId, cancellationToken);
                 if (getUserDetailes == null)
-                    throw new Exception("127");
+                    throw new Exception("182");//اطلاعات تکمیلی کاربر موجود نمی‌باشد
 
                 userChildRelation.Children.Add(item.Adapt<UserChildRelationDTO>());
             }
             return userChildRelation;
         }
 
-        public async Task<List<UserContactDTO>> ListForMessagingApi(UserContactSearchVM model, CancellationToken cancellationToken)
-        {
-            var data = await _UserRepository.List(1, 10000, cancellationToken, model.Name);
-            if (data == null)
-                return null;
-            List<UserContactDTO> result = new List<UserContactDTO>();
-            foreach (var item in data.Results)
-            {
-                result.Add(new UserContactDTO
-                {
-                    Description = LanguageManager.FilterByLanguage(item.UserDetails.First().Biography, _requestLanguage.Language).data,
-                    FullName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language).data + LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language).data,
-                    Image = "",
-                    UserID = item.UserId,
-                    UserName = item.Username
-                });
-            }
-
-            return result;
-        }
-
         public async Task<UserContactDTO> GetForMessagingApi(long userId, CancellationToken cancellationToken)
         {
-            var _userData = await _UserRepository.GetByIdAsync(cancellationToken, userId);
-            if (_userData == null)
-                return null;
-            UserContactDTO result = new UserContactDTO
+            UserContactDTO result = new UserContactDTO();
+            var getData = await GetByParams(new UserListFilterVM { userId = userId, pageIndex = 1, pageSize = 1 });
+            if (getData.Results.Count > 0)
             {
-                Description = _userData.UserDetails.Count > 0 ? LanguageManager.FilterByLanguage(_userData.UserDetails.First().Biography, _requestLanguage.Language).data : "",
-                FullName = LanguageManager.FilterByLanguage(_userData.FirstName, _requestLanguage.Language).data + LanguageManager.FilterByLanguage(_userData.LastName, _requestLanguage.Language).data,
-                Image = "",
-                UserID = _userData.UserId,
-                UserName = _userData.Username
-            };
+                var firstResult = getData?.Results?.FirstOrDefault();
+
+                if (firstResult?.detail != null)
+                {
+                    result.Description = firstResult.detail.Biography ?? "";
+                    result.Image = firstResult.detail.Profiles?.url ?? "";
+                }
+                result.FullName = getData.Results.FirstOrDefault().FirstName + " " + getData.Results.FirstOrDefault().LastName;
+                result.UserID = getData.Results.First().UserId;
+                result.UserName = getData.Results.First().Username;
+            }
             return result;
-        }
-        public async Task<PagedResult<UserDTO>> List(UserListVM model, CancellationToken cancellationToken)
-        {
-            int PageIndex = model.Page_Index ?? _pagingSettings.DefaultPage;
-            int PageSize = model.Page_Size ?? _pagingSettings.PageSize;
-            var data = await _UserRepository.List(PageIndex, PageSize, cancellationToken, model.FullName);
-            if (data == null)
-                throw new Exception("101");
-
-            PagedResult<UserDTO> PagedData = new PagedResult<UserDTO>
-            {
-                CurrentPage = data.CurrentPage,
-                PageCount = data.PageCount,
-                PageSize = data.PageSize,
-                RowCount = data.RowCount,
-                TotalCount = data.TotalCount
-            };
-
-            foreach (var item in data.Results)
-            {
-                var filterByLang = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language);
-                if (filterByLang == null)
-                    throw new Exception("102");
-
-                PagedData.Results.Add(new UserDTO
-                {
-                    DisplayName = item.DisplayName,
-                    FirstName = item.FirstName,
-                    LastName = item.LastName,
-                    IsSuperUser = item.IsSuperUser,
-                    Username = item.Username
-                });
-            }
-            return PagedData;
-        }
-
-        public async Task<PagedResult<UserRoleOrganOutputDTO>> ListUserRoleOrgan(UserRoleOrganInPutDTO model, CancellationToken cancellationToken)
-        {
-            int PageIndex = model.Page_Index ?? _pagingSettings.DefaultPage;
-            int PageSize = model.Page_Size ?? _pagingSettings.PageSize;
-            var data = await _UserRepository.List(PageIndex, PageSize, cancellationToken);
-            if (data == null)
-                throw new Exception("101");
-            PagedResult<UserRoleOrganOutputDTO> PagedData = new PagedResult<UserRoleOrganOutputDTO>
-            {
-                CurrentPage = data.CurrentPage,
-                PageCount = data.PageCount,
-                PageSize = data.PageSize,
-                RowCount = data.RowCount,
-                TotalCount = data.TotalCount
-            };
-            foreach (var item in data.Results)
-            {
-                var _userOrgData = await _userOrganizationService.ListByUserIdAsync(item.UserId, cancellationToken);
-                int _userOrgDataFirst = _userOrgData.Count > 0 ? _userOrgData.First().OrganizationId.Value : 0;
-                //var _userRoles = await _userRolesRepository.ListByUserIdAsync(item.UserId, cancellationToken);
-                //int _userRolesFirst = _userRoles.Count > 0 ? _userRoles.First().RoleId : 0;
-
-                PagedData.Results.Add(new UserRoleOrganOutputDTO
-                {
-                    UserId = item.UserId,
-                    OrgId = _userOrgDataFirst,
-                    //RoleId = _userRolesFirst
-                });
-            }
-            return PagedData;
         }
 
         public async Task<BoolResult> Remove(long id, CancellationToken cancellationToken)
         {
             var res = await _UserRepository.GetByIdAsync(cancellationToken, id);
             if (res == null)
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "167" }; //User Not Found
 
             res.IsDelete = true;
 
             await _UserRepository.UpdateAsync(res, cancellationToken);
 
-            return new BoolResult { Data = true, Message = "100" };
+            return new BoolResult { Data = true, Message = "200" };
         }
 
 
-        public async Task<List<UserContactDTO>> getContacts(UserContactSearchVM model, CancellationToken cancellationToken)
+        public async Task<List<UserContactDTO>> GetContacts(UserContactSearchVM model, CancellationToken cancellationToken)
         {
             List<UserContactDTO> result = new List<UserContactDTO>();
-            var getOrganUsers = await _userOrganizationService.ListByOrganizationIdAndDisplaynameAsync(_requestInfo.OrganizationId, model.Name, cancellationToken);
-            foreach (var user in getOrganUsers)
+            var getData = await GetByParams(new UserListFilterVM { FirstName = model.Name, LastName = model.Name, pageIndex = 1, pageSize = 1000 });
+            foreach (var item in getData.Results)
             {
-                UserContactDTO obj = new UserContactDTO
+                result.Add(new UserContactDTO
                 {
-                    //FullName = LanguageManager.TryGetValueByLanguage(user..DisplayName, _requestLanguage.Language),
-                    UserID = user.UserId,
-                    Image = "",
-                };
-                result.Add(obj);
+                    Description = item.detail.Biography,
+                    FullName = $"{item.FirstName} {item.LastName}",
+                    Image = item.detail.Profiles.url,
+                    UserID = item.UserId,
+                    UserName = item.Username
+                });
             }
-
             return result;
-
         }
         public async Task<BoolResult> UserRegistrationOtp(RegisterByOTPVM model, CancellationToken cancellationToken)
         {
@@ -505,9 +534,10 @@ namespace PersonelManagement.Domain
             var pendingUserDto = pendingUser.UserData.ToObject<PendingUserDto>();
             using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
             {
-                var userResult = await _UserRepository.AddEntityAsync(pendingUserDto.User, cancellationToken);
+                var userModel = _mapper.Map<User>(pendingUserDto.User);
+                var userResult = await _UserRepository.AddEntityAsync(userModel, cancellationToken);
                 pendingUserDto.UserDetail.UserId = userResult.UserId;
-                await _userDetailService.CreateAsync(pendingUserDto.UserDetail.Adapt<UserDetailInsertInputVM>(), cancellationToken);
+                await _userDetailService.CreateAsync(pendingUserDto.UserDetail.Adapt<UserDetailInputVM>(), cancellationToken);
                 if (string.IsNullOrEmpty(pendingUserDto.Organization.Name) != true)
                 {
                     var org = pendingUserDto.Organization.Adapt<OrganizationInsertInputVM>();
@@ -519,48 +549,51 @@ namespace PersonelManagement.Domain
                 transaction.Complete();
             }
             //await _pendingUserRepository.Delete(pendingUser.Id, cancellationToken);//TODO
-            return new BoolResult { Data = true, Message = "100" };
+            return new BoolResult { Data = true, Message = "200" };
         }
 
-        public async Task<BoolResult> UploadUserProfile(UploadUserProfile model, CancellationToken cancellationToken)
+        public async Task<GetAttachmentResultVM> UploadUserProfile(UploadUserProfile model, CancellationToken cancellationToken)
         {
-            var user = await _UserRepository.GetByUserId(model.UserId, cancellationToken);
+            var user = await _UserRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
             if (user == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new GetAttachmentResultVM() { FileUrl = "167" };//User Not Found
             }
-            var data = await RestService.SendFile(getWayServiceSettings.AppUrl, "/api/v1/FileManager/Create", model.Profile, ((int)AssetTypeEnum.PersonelManagment));
+            var data = await RestService.SendFile(getWayServiceSettings.AppUrl, "api/v1/Attachment", model.Profile, ((int)AssetTypeEnum.PersonelManagment));
             await _documentService.CreateByCodeAsync(new DocumentInsertInputByCodeVM()
             {
                 DocumentTypeCode = (int)UserDocumentType.Profile,
                 Title = UserDocumentType.Profile.ToString(),
-                FileId = data,
+                FileId = data.DataResult.Id,
                 UserId = user.UserId,
             }, cancellationToken);
-            return new BoolResult() { Data = true };
+            AttachmentVM Attachment = new AttachmentVM();
+            if (data.Id != null)
+                Attachment = await _documentService.GetFileAsync(data.DataResult.Id, cancellationToken);
+            return new GetAttachmentResultVM() { FileUrl = Attachment.url.ToString() };
         }
 
-        public async Task<BoolResult> UploadUserSignature(UploadUserSignature model, CancellationToken cancellationToken)
+        public async Task<GetAttachmentResultVM> UploadUserSignature(UploadUserSignature model, CancellationToken cancellationToken)
         {
-            var user = await _UserRepository.GetByUserId(model.UserId, cancellationToken);
+            var user = await _UserRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
             if (user == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new GetAttachmentResultVM() { FileUrl = "167" };//User Not Found
             }
             var userDetail = await _userDetailService.GetByUserIdAsync(model.UserId, cancellationToken);
             if (userDetail == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new GetAttachmentResultVM() { FileUrl = "167" };//User Not Found
             }
-            var data = await RestService.SendFile(getWayServiceSettings.AppUrl, "/api/v1/FileManager/Create", model.Signature, ((int)AssetTypeEnum.PersonelManagment));
+            var data = await RestService.SendFile(getWayServiceSettings.AppUrl, "api/v1/Attachment", model.Signature, ((int)AssetTypeEnum.PersonelManagment));
             await _documentService.CreateByCodeAsync(new DocumentInsertInputByCodeVM()
             {
                 DocumentTypeCode = (int)UserDocumentType.Signature,
                 Title = UserDocumentType.Signature.ToString(),
-                FileId = data,
+                FileId = data.Id,
                 UserId = user.UserId,
             }, cancellationToken);
-            return new BoolResult() { Data = true };
+            return new GetAttachmentResultVM() { FileUrl = data.DataResult.FullPath };
         }
 
         public async Task<UserFiles> GetUserImages(int UserId, CancellationToken cancellationToken)
@@ -568,17 +601,17 @@ namespace PersonelManagement.Domain
             var user = await _UserRepository.GetByUserId(UserId, cancellationToken);
             if (user == null)
             {
-                throw new Exception("101");
+                throw new Exception("167");//User Not Found
             }
 
             var files = new UserFiles() { UserId = user.UserId };
             var contentValue = new GetListAttachmentVM();
-            var Profile = await _documentService.GetByUsreIdAndCodeAsync(_requestInfo.UserId, ((int)UserDocumentType.Profile), cancellationToken);
+            var Profile = await _documentService.GetByUsreIdAndCodeAsync(UserId, ((int)UserDocumentType.Profile), cancellationToken);
             if (Profile != null)
             {
                 contentValue.Ids.Add(Profile.FileId);
             }
-            var Signature = await _documentService.GetByUsreIdAndCodeAsync(_requestInfo.UserId, ((int)UserDocumentType.Signature), cancellationToken);
+            var Signature = await _documentService.GetByUsreIdAndCodeAsync(UserId, ((int)UserDocumentType.Signature), cancellationToken);
             if (Signature != null)
             {
                 contentValue.Ids.Add(Signature.FileId);
@@ -588,7 +621,7 @@ namespace PersonelManagement.Domain
                 return files;
             }
             var res = await RestService.Post<ApiResult<List<GetAttachmentVM>>>(getWayServiceSettings.AppUrl,
-                "api/v1/Attachment/GetListByName", contentValue.ToJson(),
+                "api/v1/Attachment/ListByName", contentValue.ToJson(),
                 _httpContextAccessor.HttpContext.Request.Headers);
             if (res.IsSuccess == false)
             {
@@ -599,16 +632,16 @@ namespace PersonelManagement.Domain
                 return files;
             }
             files.SignatureUrl = res.Data.Where(o => o.Id == Signature?.FileId).FirstOrDefault()?.Fullurl;
-            files.ProfileUrl = res.Data.Where(o => o.Id == Profile?.FileId).FirstOrDefault()?.Fullurl;
+            files.FileUrl = res.Data.Where(o => o.Id == Profile?.FileId).FirstOrDefault()?.Fullurl;
             return files;
         }
 
-        public async Task<PagedResult<SmallUserDto>> GetEmployeeByPermissionAndPosition(CancellationToken cancellationToken, string DisplayNameOrRoleName, int pageNumber, int pageSize, string personelCode = "", string nationalCode = "", int role = -1, string phoneNumber = "", int positionId = -1, long organizationId = -1)
+        public async Task<PagedResult<SmallUserDto>> GetEmployeeByPermissionAndPosition(CancellationToken cancellationToken, string DisplayNameOrRoleName, int pageNumber, int pageSize, string personelCode = "", string nationalCode = "", int role = -1, string phoneNumber = "", int positionId = -1, int organizationId = -1)
         {
             var curentUser = await _UserRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
             if (curentUser == null || curentUser.DefaultOrganizationId < 0)
             {
-                throw new Exception("101");
+                throw new Exception("167");//User Not Found
             }
             if (organizationId < 1 || curentUser.IsSuperUser == false)
             {
@@ -617,12 +650,12 @@ namespace PersonelManagement.Domain
             var organization = await _organizationService.GetAsync(organizationId, cancellationToken);
             if (organization == null)
             {
-                throw new Exception("109");
+                throw new Exception("146");//سازمان یافت نشد
             }
             var userOrganization = await _userOrganizationService.GetByUserAndOrganizationId(curentUser.UserId, organizationId, cancellationToken);
             if (userOrganization == null && curentUser.IsSuperUser == false)
             {
-                throw new Exception("120");
+                throw new Exception("117");//کاربر در سازمان مورد نظر عضویت ندارد
             }
             var a = new { data = "" };
             var userOrganizationDepartmentEmployees = new List<UserPosition>();
@@ -644,7 +677,7 @@ namespace PersonelManagement.Domain
 
                 if (positionId > 0)
                 {
-                    var model = new Subsidy_User_Input_Model()
+                    var model = new User_Input_Model()
                     {
                         positionId = positionId,
                         type = (int)PositionType.Normal,
@@ -666,7 +699,7 @@ namespace PersonelManagement.Domain
                     {
                         foreach (var userorgDep in userOrganizationDepartmentEmployees.Where(x => x.PositionId > 0))
                         {
-                            var model = new Subsidy_User_Input_Model()
+                            var model = new User_Input_Model()
                             {
                                 positionId = userorgDep.PositionId,
                                 type = (int)PositionType.Normal,
@@ -694,8 +727,7 @@ namespace PersonelManagement.Domain
                 }
                 if (string.IsNullOrWhiteSpace(DisplayNameOrRoleName) == false)
                 {
-                    smallUsers = smallUsers.Where(o => o.DisplayName.Contains(DisplayNameOrRoleName)
-                    || o.CurentOrgRoleNames != null && o.CurentOrgRoleNames.Contains(DisplayNameOrRoleName)).ToList();
+                    smallUsers = smallUsers.Where(o => o.CurentOrgRoleNames != null && o.CurentOrgRoleNames.Contains(DisplayNameOrRoleName)).ToList();
                 }
                 if (!string.IsNullOrEmpty(personelCode))
                 {
@@ -726,7 +758,7 @@ namespace PersonelManagement.Domain
             int PageSize = model.page_Size ?? _pagingSettings.PageSize;
 
             var jsonFilter = JsonConvert.SerializeObject(model.filters);
-            Subsidy_UserInfo_Input_Model myModel = new Subsidy_UserInfo_Input_Model()
+            UsersInfo_Input_Model myModel = new UsersInfo_Input_Model()
             {
                 filters = jsonFilter,
                 pageIndex = PageIndex,
@@ -734,7 +766,7 @@ namespace PersonelManagement.Domain
             };
             var data = await _UserRepository.GetPersonnelInfo(myModel);
             if (data == null)
-                throw new Exception("101");
+                throw new Exception("167");//user not found
 
 
             PagedResult<GetPersonnelInfoForSalaryDTO> PagedData = new PagedResult<GetPersonnelInfoForSalaryDTO>
@@ -751,25 +783,220 @@ namespace PersonelManagement.Domain
             {
                 var filterByLang = LanguageManager.FilterByLanguage(item.UserName, _requestLanguage.Language);
                 if (filterByLang == null)
-                    throw new Exception("102");
+                    throw new Exception("102");//کاربر در زبان مورد نظر وجود ندارد
+                string fullName = LanguageManager.FilterByLanguage(item.FirstName + " " + item.LastName, _requestLanguage.Language)?.data;
+                string organizationTitle = LanguageManager.FilterByLanguage(item.OrganizationTitle, _requestLanguage.Language)?.data;
+                string positionTitle = LanguageManager.FilterByLanguage(item.PositionTitle, _requestLanguage.Language)?.data;
 
                 PagedData.Results.Add(new GetPersonnelInfoForSalaryDTO
                 {
+                    UserId = item.UserId,
                     AttachmentId = null,
                     EmployeeId = item.UserId,
                     EmployementDate = item.CreatedOnDate,
-                    FullName = item.FirstName + " " + item.LastName,
+                    FullName = fullName,
                     JobId = (int)item.JobId,
                     JobTitle = item.JobTitle,
                     OrganizationId = (int)item.OrganizationId,
-                    OrganizationTitle = item.OrganizationTitle,
+                    OrganizationTitle = organizationTitle,
                     PaySlipId = null,
                     PositionId = (int)item.PositionId,
-                    PositionTitle = item.PositionTitle,
+                    PositionTitle = positionTitle,
                     TotalAmount = null
                 });
             }
             return PagedData;
+        }
+
+        public async Task<ApiResult<Search_User_List_Model>> GetUsersByPositionInfoAsync(Filter_UserByPosition_Model model)
+        {
+            try
+            {
+                if (model.type == null)
+                    model.type = -1;
+
+                if (model.level == null)
+                    model.level = -1;
+
+                var result = await _UserRepository.GetUsersByPositionIdAsync(model);
+                if (result.data.result.Count <= 0)
+                    return ServiceResponseHandler<Search_User_List_Model>(null, ApiResultStatusCode.NotFound, "404");
+                foreach (var item in result.data.result)
+                {
+                    string firstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language)?.data;
+                    string lastName = LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language)?.data;
+                    item.FirstName = firstName;
+                    item.LastName = lastName;
+                }
+                return ServiceResponseHandler(result.data, ApiResultStatusCode.Success, "200");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponseHandler<Search_User_List_Model>(null, ApiResultStatusCode.BadRequest, ex.Message);
+            }
+        }
+
+        public async Task<ApiResult<Search_User_List_Model>> GetUsersByPositionIdAsync(int id, PagingDto pagination)
+        {
+            try
+            {
+                Filter_UserByPosition_Model model = new Filter_UserByPosition_Model
+                {
+                    positionId = id,
+                    PageIndex = pagination.PageIndex,
+                    PageSize = pagination.PageSize
+                };
+                var result = await _UserRepository.GetUsersByPositionIdAsync(model);
+                if (result.data.result.Count <= 0)
+                    return ServiceResponseHandler<Search_User_List_Model>(null, ApiResultStatusCode.NotFound, "404");
+                foreach (var item in result.data.result)
+                {
+                    string firstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language)?.data;
+                    string lastName = LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language)?.data;
+                    item.FirstName = firstName;
+                    item.LastName = lastName;
+                }
+                return ServiceResponseHandler(result.data, ApiResultStatusCode.Success, "200");
+            }
+            catch (Exception ex)
+            {
+                return ServiceResponseHandler<Search_User_List_Model>(null, ApiResultStatusCode.BadRequest, ex.Message);
+            }
+        }
+
+
+        public async Task<PagedResult<UserDTO>> GetByParams(UserListFilterVM model)
+        {
+            int PageIndex = model?.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = model?.pageSize ?? _pagingSettings.PageSize;
+            model.pageSize = PageSize;
+            model.pageIndex = PageIndex;
+
+            var esFilterVm = model.Adapt<ElasticUserFilterVM>();
+            var esRes = await new UserElasticsHelper(_elasticSearch, _UserRepository).ElasticFilter(esFilterVm, PageIndex, PageSize);
+            var elasticData = esRes?.Data?.Select(u => u.Adapt<UserOuputDTO>()).ToList();
+            var sourceList = elasticData?.Any() == true
+    ? elasticData
+    : (await _UserRepository.GetByParam(model))?.data?.result
+        ?? new List<UserOuputDTO>();
+
+            //if (sourceList == null || !sourceList.Any())
+            //    return null;
+
+            var outputList = new List<UserDTO>();
+
+            foreach (var item in sourceList)
+            {
+                //-----------UserDetail
+                var detail = await _userDetailService.GetByUserIdAsync(item.UserId, CancellationToken.None);
+
+                //-----------UserDetail Attachment
+                AttachmentVM userProfile = new AttachmentVM();
+                if (detail?.FileId != null)
+                {
+                    var attachment = await _documentService.GetFileAsync(detail.FileId.Value, CancellationToken.None);
+                    if (attachment != null)
+                        userProfile.url = attachment.url;
+                }
+                //-----------User Position
+
+
+                string firstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language)?.data;
+                string lastName = LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language)?.data;
+
+
+                var positions = await _UserPositionRepository.GetByParam(new UserPosition_List_Input_Model
+                {
+                    userId = item.UserId,
+                    pageIndex = 1,
+                    pageSize = 100
+                });
+
+
+                var userDto = item.Adapt<UserDTO>();
+                userDto.FirstName = firstName;
+                userDto.LastName = lastName;
+                //userDto.userPosition = positions.Adapt<List<UserPositionDto>>();
+
+                userDto.userPosition = new List<UserPositionDto>();
+                if (positions.isSuccessful)
+                {
+                    foreach (var pos in positions.data.result)
+                    {
+                        userDto.userPosition.Add(new UserPositionDto
+                        {
+                            Id = pos.Id,
+                            PositionId = pos.PositionId,
+                            PositionName = LanguageManager.FilterByLanguage(pos.Name, _requestLanguage.Language)?.data,
+                            UserId = pos.UserId
+                        });
+                    }
+                }
+                userDto.detail = new UserOuputDTO_On_UserDetailOuputDTO();
+                if (detail != null)
+                {
+
+                    userDto.detail = detail.Adapt<UserOuputDTO_On_UserDetailOuputDTO>();
+                    if (userProfile.url != null)
+                        userDto.detail.Profiles = new AttachmentVM { url = userProfile.url };
+                    userDto.detail.Biography = LanguageManager.FilterByLanguage(detail?.Biography, _requestLanguage.Language)?.data ?? "";
+                }
+                outputList.Add(userDto);
+            }
+
+            return new PagedResult<UserDTO>
+            {
+                CurrentPage = PageIndex,
+                PageSize = PageSize,
+                RowCount = sourceList.Count,
+                TotalCount = sourceList.Count,
+                Results = outputList
+            };
+        }
+
+        private User DataMapping(UserInputVM model, User? getData, DataMappingMode dataMappingMode)
+        {
+            getData ??= new User();
+
+
+            model.Adapt(getData);
+            if (dataMappingMode == DataMappingMode.Create)
+            {
+                getData.CreatedByUserId = _requestInfo.UserId;
+                getData.CreatedOnDate = DateTime.Now;
+                getData.LastModifiedByUserId = null;
+                getData.LastModifiedOnDate = null;
+
+                getData.FirstName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, model.FirstName);
+                getData.LastName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, model.LastName);
+                getData.Password = new Encryptor().Encrypt(model.Password, Hash_.EncryptionHashKey());
+            }
+            else
+            {
+                getData.LastModifiedByUserId = _requestInfo.UserId;
+                getData.LastModifiedOnDate = DateTime.Now;
+
+                if (!string.IsNullOrWhiteSpace(model.FirstName))
+                    getData.FirstName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, model.FirstName, getData.FirstName);
+
+                if (!string.IsNullOrWhiteSpace(model.LastName))
+                    getData.LastName = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, model.LastName, getData.LastName);
+
+                if (!string.IsNullOrWhiteSpace(model.Password))
+                    getData.Password = new Encryptor().Encrypt(model.Password, Hash_.EncryptionHashKey());
+            }
+            return getData;
+        }
+
+        public async Task<BoolResult> Reindex(CancellationToken cancellationToken)
+            => await new UserElasticsHelper(_elasticSearch, _UserRepository).Reindex(_requestLanguage, cancellationToken);
+
+        public async Task<BoolResult> IndexRemove()
+            => await new UserElasticsHelper(_elasticSearch, _UserRepository).IndexRemove();
+
+        public Task<BoolResult> DeleteAllIndicesAsync()
+        {
+            throw new NotImplementedException();
         }
     }
 }

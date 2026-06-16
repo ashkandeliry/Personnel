@@ -1,41 +1,44 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Extensions;
+using HRBoxLibrary.Helper.Elastics;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
-using Service.Domain;
-using System.Transactions;
-using static PersonelManagement.Core.Model.UserOrganization.UserOrganizationDapper;
+
 namespace PersonelManagement.Domain
 {
-    public class UserOrganizationService : Service<UserOrganization, UserOrganizationInsertInputVM, BoolResult, UserOrganizationUpdateInputVM, BoolResult, object, BoolResult, object, UserOrganizationOuputDTO, UserOrganizationListFilterVM, UserOrganizationListOuputDTO>, IUserOrganizationService
+    public class UserOrganizationService :  IUserOrganizationService
     {
         private readonly IUserOrganizationRepository _UserOrganizationRepository;
+        private readonly IUserAccessLevelRepository _UserAccessLevelRepository;
+        private readonly IUserJobRepository _UserJobRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
-        private readonly IUserOrganizationLogService _userOrganizationLogService;
-
-        public UserOrganizationService(IUserOrganizationRepository UserOrganizationRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IUserOrganizationLogService userOrganizationLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(UserOrganizationRepository, mapper)
+        private readonly IOrganizationRepository _organizationRepository;
+        private readonly IGenericElasticService<UserOrganizationElasticVm> _elasticSearch;
+        private readonly IUserRepository _userRepository;
+        public UserOrganizationService(IUserOrganizationRepository UserOrganizationRepository, IUserJobRepository UserJobRepository, IUserAccessLevelRepository UserAccessLevelRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo,
+            IOrganizationRepository organizationRepository, IRequestLanguage requestLanguage, IGenericElasticService<UserOrganizationElasticVm> elasticSearch, IUserRepository userRepository)
         {
             _UserOrganizationRepository = UserOrganizationRepository;
+            _UserAccessLevelRepository = UserAccessLevelRepository;
+            _UserJobRepository = UserJobRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _userOrganizationLogService = userOrganizationLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
+            _organizationRepository = organizationRepository;
+            _elasticSearch = elasticSearch;
+            _userRepository = userRepository;
         }
 
         public async Task<BoolResult> CreateAsync(UserOrganizationInsertInputVM dto, CancellationToken cancellationToken)
@@ -45,36 +48,45 @@ namespace PersonelManagement.Domain
             obj.CreatedOnDate = DateTime.Now;
             obj.IsDelete = false;
             obj.RecordStatus = (byte)RecordStatus.On;
+            var result = await _UserOrganizationRepository.AddEntityAsync(obj, cancellationToken);
+           // if (obj.OrganizationId.HasValue)
+           // {
+           //     var organization = await _organizationRepository
+           //.GetByIdAsync(cancellationToken, obj.OrganizationId.Value);
+           //     var employeeCount = await _organizationRepository.GetEmployeeCount(obj.OrganizationId.Value, cancellationToken);
+           //     organization.EmployeeCount = employeeCount;
+           //     await _organizationRepository.UpdateAsync(organization,cancellationToken);
+           // }
+            var elasticData = result.Adapt<UserOrganizationElasticVm>();
+            await new UserOrganizationElasticsHelper(_elasticSearch, _UserOrganizationRepository, _organizationRepository, _userRepository)
+                .ElasticIndexer(elasticData, _requestLanguage, cancellationToken);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _UserOrganizationRepository.AddEntityAsync(obj, cancellationToken);
-                transaction.Complete();
-
-            }
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
         public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _UserOrganizationRepository.GetByIdAsync(cancellationToken, id);
+            var getData = await _UserOrganizationRepository.GetByIdAsync(cancellationToken, (int)id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _UserAccessLevelRepository.GetByUserOrganization(id, cancellationToken);
+            var userJobs = await _UserJobRepository.GetByUserOrganizationId(id, cancellationToken);
+            if (hasDependency.Count > 0 || userJobs.Count > 0)
+            {
+                throw new Exception("35");
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UserOrganizationRepository.UpdateAsync(getData, cancellationToken);
-                await _userOrganizationLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _UserOrganizationRepository.UpdateAsync(getData, cancellationToken);
+
+            await _elasticSearch.DeleteAsync(getData.Id.ToString());
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
-        public async Task<UserOrganizationOuputDTO> GetByUserAndOrganizationId(long userId, long OrganizationId, CancellationToken cancellationToken)
+        public async Task<UserOrganizationOuputDTO> GetByUserAndOrganizationId(long userId, int OrganizationId, CancellationToken cancellationToken)
         {
             var getData = await _UserOrganizationRepository.GetByUserAndOrganizationId(OrganizationId, userId, cancellationToken);
             if (getData != null && getData.DeletedOnDate == null)
@@ -86,9 +98,21 @@ namespace PersonelManagement.Domain
                 return null;
 
         }
+        public async Task<UserOrganizationOuputDTO> GetByUserOrganizationId( int userOrganizationId, CancellationToken cancellationToken)
+        {
+            var getData = await _UserOrganizationRepository.GetByUserOrganizationId(userOrganizationId, cancellationToken);
+            if (getData != null && getData.DeletedOnDate == null)
+            {
+                var res = getData.Adapt<UserOrganizationOuputDTO>();
+                return res;
+            }
+            else
+                return null;
+
+        }
         public async Task<List<UserOrganizationOuputDTO>> ListByUserIdAsync(long userId, CancellationToken cancellationToken)
         {
-            var model = new Subsidy_UserOrganization_List_Input_Model()
+            var model = new UserOrganizationListFilterVm()
             {
                 userId = userId,
                 pageIndex = 1,
@@ -100,12 +124,12 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<List<UserOrganizationOuputDTO>> ListByOrganizationIdAndDisplaynameAsync(long OrganizationId, string? name, CancellationToken cancellationToken)
+        public async Task<List<UserOrganizationOuputDTO>> ListByOrganizationIdAndDisplaynameAsync(int OrganizationId, string? name, CancellationToken cancellationToken)
         {
-            var model = new Subsidy_UserOrganization_List_Input_Model()
+            var model = new UserOrganizationListFilterVm()
             {
-                orgId = OrganizationId,
-                displayName = name,
+                OrganizationId = OrganizationId,
+                CompanyName = name,
                 pageIndex = 1,
                 pageSize = int.MaxValue,
             };
@@ -114,7 +138,7 @@ namespace PersonelManagement.Domain
             return result;
         }
 
-        public async Task<UserOrganizationOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
+        public async Task<UserOrganizationOuputDTO> GetById_OrganizationAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _UserOrganizationRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.Organization);
             if (getData != null && getData.DeletedOnDate == null)
@@ -124,48 +148,123 @@ namespace PersonelManagement.Domain
             }
             else
                 return null;
+        }
+
+        public async Task<UserOrganizationOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
+        {
+            //   var getData = await _UserOrganizationRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.Organization);
+            var getData = await _UserOrganizationRepository.GetByOrganizationId((int)id, cancellationToken);
+            if (getData != null && getData.DeletedOnDate == null)
+            {
+                var res = getData.Adapt<UserOrganizationOuputDTO>();
+                return res;
+            }
+            else
+                return null;
 
         }
-        public async Task<ServiceResult<Subsidy_UserOrganization_List_Output_DTO>> GetByParams(UserOrganization_Dto model)
+        
+       
+        
+        public async Task<long?> GetByPersonnelCodeAsync(int code, int organizationId, CancellationToken cancellationToken)
         {
-            var mappingModel = model.Adapt<Subsidy_UserOrganization_List_Input_Model>();
-            var result = await _UserOrganizationRepository.GetByParam(mappingModel);
+            var getData = await _UserOrganizationRepository.GetByPersonnelCodeAsync(code,organizationId, cancellationToken);
+            if (getData == null)
+                return null;
+            return getData.UserId;
+        }
+        
+        public async Task<ServiceResult<UserOrganizationListDTO>> GetByParams(UserOrganizationListFilterVm model)
+        {
 
-            if (result == null)
-                return new ServiceResult<Subsidy_UserOrganization_List_Output_DTO>() { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+            var pageIndex = model?.pageIndex ?? _pagingSettings.DefaultPage;
+            var pageSize = model?.pageSize ?? _pagingSettings.PageSize;
 
-            return new ServiceResult<Subsidy_UserOrganization_List_Output_DTO>()
+            var elasticHelper =
+                new UserOrganizationElasticsHelper(_elasticSearch, _UserOrganizationRepository, _organizationRepository, _userRepository);
+
+            //var esRes = await elasticHelper.ElasticFilter(model,_requestLanguage, pageIndex, pageSize);
+
+            //if (esRes.isSuccessful && esRes.Data?.Any() == true)
+            //{
+            //    return new ServiceResult<UserOrganizationListDTO>
+            //    {
+            //        isSuccessful = true,
+            //        data = new UserOrganizationListDTO
+            //        {
+            //            result = esRes.Data.Adapt<List<UserOrganizationOutPutDTO>>(),
+            //            totalCount = esRes.TotalCount
+            //        }
+            //    };
+            //}
+
+            var dbRes = await _UserOrganizationRepository.GetByParam(model);
+
+            if (dbRes == null || !dbRes.isSuccessful)
             {
-                isSuccessful = result.isSuccessful,
-                errorMessage = result.errorMessage,
-                data = new Subsidy_UserOrganization_List_Output_DTO()
+                return new ServiceResult<UserOrganizationListDTO>
                 {
-                    result = result.data.result.Adapt<List<Subsidy_UserOrganization_Get_DTO>>(),
-                    totalCount = result.data.totalCount,
+                    isSuccessful = false,
+                    errorMessage = dbRes?.errorMessage
+                };
+            }
+
+            ApplyLanguage(dbRes.data.result);
+            return new ServiceResult<UserOrganizationListDTO>
+            {
+                isSuccessful = true,
+                data = new UserOrganizationListDTO
+                {
+                    result = dbRes.data.result,
+                    totalCount = dbRes.data.totalCount
                 }
             };
         }
 
+
         public async Task<BoolResult> UpdateAsync(long id, UserOrganizationUpdateInputVM dto, CancellationToken cancellationToken)
         {
-            var getData = await _UserOrganizationRepository.GetByIdAsync(cancellationToken, id);
+            var getData = await _UserOrganizationRepository.GetByIdAsync(cancellationToken, (int)id);
             if (getData == null || getData.DeletedOnDate != null)
-                return new BoolResult() { Data = false, Message = "Data Not Found" };
+                return new BoolResult() { Data = false, Message = "4" };//data not found
 
             dto.Adapt(getData);
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UserOrganizationRepository.UpdateAsync(getData, cancellationToken);
-                await _userOrganizationLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _UserOrganizationRepository.UpdateAsync(getData, cancellationToken);
+
+            var elasticData = getData.Adapt<UserOrganizationElasticVm>();
+
+            await new UserOrganizationElasticsHelper(_elasticSearch, _UserOrganizationRepository, _organizationRepository, _userRepository)
+                .ElasticIndexer(elasticData, _requestLanguage, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-  
+
+        public async Task<BoolResult> Reindex(CancellationToken cancellationToken)
+            => await new UserOrganizationElasticsHelper(_elasticSearch, _UserOrganizationRepository, _organizationRepository, _userRepository).Reindex(cancellationToken);
+
+        public async Task<BoolResult> IndexRemove()
+            => await new UserOrganizationElasticsHelper(_elasticSearch, _UserOrganizationRepository, _organizationRepository, _userRepository)
+            .IndexRemove();
+
+        public Task<BoolResult> DeleteAllIndicesAsync()
+        {
+            throw new NotImplementedException();
+        }
+
+        private void ApplyLanguage(IEnumerable<dynamic> items)
+        {
+            foreach (var item in items)
+            {
+                item.CompanyName = LanguageManager
+                    .FilterByLanguage(item.CompanyName, _requestLanguage.Language)
+                    .data;
+                
+            }
+        }
 
     }
 }

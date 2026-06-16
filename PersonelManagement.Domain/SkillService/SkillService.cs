@@ -1,42 +1,43 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.SkillModels;
 using PersonelManagement.Core.Service;
 using Service.Domain;
-using System.Transactions;
+
 namespace PersonelManagement.Domain
 {
     public class SkillService : Service<Skill, CreateSkillRequestDto, BoolResult, UpdateSkillRequestDto, BoolResult, object, BoolResult, object, PagedListSkillResponseDto, PagedListSkillRequestDto, PagedListSkillResponseDto>,
         ISkillService
     {
+        private readonly IUserSkillRepository _userSkillRepository;
         private readonly ISkillRepository _service;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly ISkillLogService _LogService;
         private readonly IRequestLanguage _requestLanguage;
+        private readonly IDocumentService _documentService;
 
-        public SkillService(ISkillRepository service, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, ISkillLogService LogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(service, mapper)
+        public SkillService(ISkillRepository service, IUserSkillRepository userSkillRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage, IDocumentService documentService) : base(service, mapper)
         {
+            _userSkillRepository = userSkillRepository;
             _service = service;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _LogService = LogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
+            _documentService = documentService;
         }
 
         public async Task<BoolResult> CreateAsync(CreateSkillRequestDto dto, CancellationToken cancellationToken)
@@ -48,11 +49,9 @@ namespace PersonelManagement.Domain
             obj.RecordStatus = (byte)RecordStatus.On;
             obj.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _service.AddEntityAsync(obj, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _service.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
         public async Task<BoolResult> DeleteAsync(int id, CancellationToken cancellationToken)
@@ -60,29 +59,37 @@ namespace PersonelManagement.Domain
             var getData = await _service.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _userSkillRepository.GetBySkillId(id, cancellationToken);
+            if (hasDependency.Count > 0)
+            {
+                throw new Exception("35");
+                
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _service.UpdateAsync(getData, cancellationToken);
-                await _LogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _service.UpdateAsync(getData, cancellationToken);
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
         public async Task<SkillDTO> GetAsync(int id, CancellationToken cancellationToken)
         {
-            var getData = await _service.GetByIdWithIncludesAsync(cancellationToken, new object[] { id });
+            var getData = await _service.GetByIdAsync(cancellationToken, new object[] { id });
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language);
                 if (fiterData != null)
                 {
+                    AttachmentVM logo = new AttachmentVM();
+                    if (getData.FileId != null)
+                    {
+                        logo = await _documentService.GetFileAsync(getData.FileId.Value, cancellationToken);
+                    }
+
                     var res = getData.Adapt<SkillDTO>();
                     res.Title = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language).data;
+                    res.logo = logo;
 
                     return res;
                 }
@@ -92,55 +99,47 @@ namespace PersonelManagement.Domain
             else
                 return null;
         }
-        public async Task<PagedResult<SkillDTO>> RootListByType(byte type, int? pageSize, int? pageIndex)
+        public async Task<ServiceResult<SkillOutPutDtoList>> RootListByType(SkilListFilterVm dto)
         {
-            return await GetByParams(null, type, pageSize, pageIndex);
+            return await GetByParams(dto);
         }
-        public async Task<PagedResult<SkillDTO>> ListByParentIdAndType(int parentId, byte type, int? pageSize, int? pageIndex)
+        public async Task<ServiceResult<SkillOutPutDtoList>> ListByParentIdAndType(SkilListFilterVm dto)
         {
-            return await GetByParams(parentId, type, pageSize, pageIndex);
+            return await GetByParams(dto);
         }
-        public async Task<PagedResult<SkillDTO>> ListAsync(int? pageSize, int? pageIndex)
-        {
-            return await GetByParams(null, null, pageSize, pageIndex);
-        }
-        private async Task<PagedResult<SkillDTO>> GetByParams(int? parentId, byte? type, int? pageSize, int? pageIndex)
-        {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
-            Skill_List_Input_Model dalMode = new Skill_List_Input_Model();
-            dalMode.pageIndex = pageIndex;
-            dalMode.pageSize = PageSize;
-            dalMode.Type = type;
-            dalMode.parentId = parentId;
-            var getData = await _service.GetByParams(dalMode);
 
-            if (getData.data.totalCount <= 0)
-                return null;
-
-            PagedResult<SkillDTO> result = new PagedResult<SkillDTO>();
-            result.Results = getData.data.result.Adapt<List<SkillDTO>>();
-            result.TotalCount = getData.data.totalCount;
-            result.PageSize = PageSize;
-            result.CurrentPage = PageIndex;
-            foreach (var item in result.Results)
+        public async Task<ServiceResult<SkillOutPutDtoList>> GetByParams(SkilListFilterVm model)
+        {
+            var mappingModel = model.Adapt<SkilListFilterVm>();
+            var result = await _service.GetByParams(mappingModel);
+            if (result == null)
+                return new ServiceResult<SkillOutPutDtoList>() { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+            foreach (var item in result.data.result)
             {
-                var fiterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
-                if (fiterData != null)
-                {
-                    item.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
-                }
+                item.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                AttachmentVM Attachment = new AttachmentVM();
+                if (item.FileId != null)
+                    Attachment = await _documentService.GetFileAsync(item.FileId.Value, CancellationToken.None);
+                item.logo = Attachment;
+
             }
-            return result;
+            return new ServiceResult<SkillOutPutDtoList>()
+            {
+                data = new SkillOutPutDtoList()
+                {
+                    result = result.data.result,
+
+                    totalCount = result.data.totalCount,
+                },
+                isSuccessful = result.isSuccessful,
+                errorMessage = result.errorMessage,
+            };
         }
         public async Task<BoolResult> UpdateAsync(int id, UpdateSkillRequestDto dto, CancellationToken cancellationToken)
         {
             var getData = await _service.GetByIdAsync(cancellationToken, (int)id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
-
-
-            //getData = dto.Adapt<SocialMedium>();
 
             if (!string.IsNullOrWhiteSpace(dto.Title))
                 getData.Title = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
@@ -151,15 +150,13 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _service.UpdateAsync(getData, cancellationToken);
-                await _LogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _service.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
     }
 }
 
+ 

@@ -1,16 +1,16 @@
-﻿using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.Personel.Core.Model;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Models;
+﻿using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Utilities;
+using Personel.Core.Model;
+
 
 
 namespace PersonelManagement.Core.Service
 {
     public interface ISsoService
     {
-        Task<GetTokenByUserNameDTO> GetTokenByUserName(GetTokenByUserNameVM model, CancellationToken cancellationToken);
+        Task<UserTokenDTO> GetTokenByUserName(GetTokenByUserNameVM model, CancellationToken cancellationToken);
         Task<GetTokenByOrganizationDTO> GetTokenByOrganization(int OrgId, CancellationToken cancellationToken);
+        Task<StringResult> GetToken(int positionId, CancellationToken cancellationToken);
         TokenDetailDto GetTokenDetaile(CancellationToken cancellationToken);
         Task<StringResult> GetTokenByUserPosition(int PositionId, CancellationToken cancellationToken);
         Task<StringResult> GetCaptch(CancellationToken cancellationToken);
@@ -21,5 +21,13 @@ namespace PersonelManagement.Core.Service
         Task<GetTokenByUserNameDTO> LoginByOTP(LoginByOTPVM loginByOTPVM, CancellationToken cancellationToken);
         Task<BoolResult> ResetPasswordByGuidCode(ResetPasswoedByOTPVM loginByOTPVM, CancellationToken cancellationToken);
         Task<GuidResult> CheckOTP(ResetPasswoedCheckOTP loginByOTPVM, CancellationToken cancellationToken);
+
+        #region ITokenService
+        public Task<BoolResult> CreateAsync(TokenInsertInputVM dto, CancellationToken cancellationToken);
+        public Task<BoolResult> UpdateAsync(Guid id, TokenUpdateInputVM dto, CancellationToken cancellationToken);
+        public Task<BoolResult> DeleteAsync(Guid id, CancellationToken cancellationToken);
+        public Task<TokenOuputDTO> GetAsync(Guid id, CancellationToken cancellationToken);
+        public Task<PagedResult<TokenDTO>> ListAsync(Token_List_Input_Model dto, int? pageSize, int? pageIndex);
+        #endregion
     }
 }

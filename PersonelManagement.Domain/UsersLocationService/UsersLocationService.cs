@@ -1,5 +1,4 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
@@ -9,33 +8,29 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
-using Service.Domain;
-using System.Transactions;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+
 
 namespace PersonelManagement.Domain
 {
-    public class UsersLocationService : Service<UsersLocation, UsersLocationInsertInputVM, BoolResult, UsersLocationUpdateInputVM, BoolResult, object, BoolResult, object, UsersLocationOuputDTO, UsersLocationListFilterVM, UsersLocationOuputDTO>, IUsersLocationService
+    public class UsersLocationService : IUsersLocationService
     {
         private readonly IUsersLocationRepository _UsersLocationRepository;
-        private readonly IUsersLocationsLogService _usersLocationsLogRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
 
         public UsersLocationService(IUsersLocationRepository UsersLocationRepository, IRequestInfo requestInfo,
-            IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IUsersLocationsLogService usersLocationsLogRepository, IRequestLanguage requestLanguage) : base(UsersLocationRepository, mapper)
+            IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestLanguage requestLanguage) 
         {
             _UsersLocationRepository = UsersLocationRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _usersLocationsLogRepository = usersLocationsLogRepository;
             _requestLanguage = requestLanguage;
 
         }
@@ -48,14 +43,13 @@ namespace PersonelManagement.Domain
             usersLocation.CreatedOnDate = DateTime.Now;
             usersLocation.RecordStatus = (byte)RecordStatus.On;
             usersLocation.IsDelete = false;
+            usersLocation.UserId = _requestInfo.UserId;
             usersLocation.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
             usersLocation.Address = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Address);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _UsersLocationRepository.AddEntityAsync(usersLocation, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _UsersLocationRepository.AddEntityAsync(usersLocation, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -69,14 +63,11 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
 
             if (getData.User.DeletedOnDate != null || getData.User.IsDelete == true)
-                throw new Exception("کاربر مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد");
+                throw new Exception("173");//کاربر مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UsersLocationRepository.UpdateAsync(getData, cancellationToken);
-                await _usersLocationsLogRepository.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _UsersLocationRepository.UpdateAsync(getData, cancellationToken);
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -98,12 +89,33 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<PagedResult<UsersLocationOuputDTO>> ListAsync(UsersLocationListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
-        {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
 
-            var getData = await _UsersLocationRepository.List(PageIndex, PageSize, cancellationToken);
+        public async Task<List<UsersLocationOuputDTO>> GetByUserIdAsync(long id, CancellationToken cancellationToken)
+        {
+            var getData = await _UsersLocationRepository.GetByUserIdAsync(id, cancellationToken);
+            if (getData != null)
+            {
+                List<UsersLocationOuputDTO> result = new List<UsersLocationOuputDTO>();
+                foreach (var item in getData)
+                {
+                    var res = getData.Adapt<UsersLocationOuputDTO>();
+                    res.Address = LanguageManager.FilterByLanguage(item.Address, _requestLanguage.Language).data;
+                    res.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
+                    result.Add(res);
+                }
+                return result;
+            }
+            else
+                return null;
+
+        }
+
+        public async Task<PagedResult<UsersLocationOuputDTO>> ListAsync(UsersLocationListFilterVM dto, CancellationToken cancellationToken)
+        {
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
+
+            var getData = await _UsersLocationRepository.ListAsync(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
                 return null;
 
@@ -117,11 +129,11 @@ namespace PersonelManagement.Domain
             };
             foreach (var data in getData.Results)
             {
-                    var res = data.Adapt<UsersLocationOuputDTO>();
-                    res.Address = LanguageManager.FilterByLanguage(data.Address, _requestLanguage.Language).data;
-                    res.Title = LanguageManager.FilterByLanguage(data.Title, _requestLanguage.Language).data;
-                    PagedData.Results.Add(res);
-                
+                var res = data.Adapt<UsersLocationOuputDTO>();
+                res.Address = LanguageManager.FilterByLanguage(data.Address, _requestLanguage.Language).data;
+                res.Title = LanguageManager.FilterByLanguage(data.Title, _requestLanguage.Language).data;
+                PagedData.Results.Add(res);
+
             }
             return PagedData;
         }
@@ -132,7 +144,7 @@ namespace PersonelManagement.Domain
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
             if (getData.User.DeletedOnDate != null || getData.User.IsDelete == true)
-                throw new Exception("داده مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد");
+                throw new Exception("180");//داده مورد نظر حذف شده است و امکان بروزرسانی اطلاعات آن وجود ندارد
             getData.Title = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
             getData.Address = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Address, getData.Address);
             //getData = dto.Adapt<UsersLocation>();
@@ -140,13 +152,10 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
             getData.LastModifiedOnDate = DateTime.Now;
+            getData.UserId = _requestInfo.UserId;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UsersLocationRepository.UpdateAsync(getData, cancellationToken);
-                await _usersLocationsLogRepository.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _UsersLocationRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

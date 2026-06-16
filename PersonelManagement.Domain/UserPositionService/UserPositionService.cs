@@ -1,9 +1,7 @@
-﻿using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.Personel.Core.Model;
+﻿using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Extensions;
+using HRBoxLibrary.Helper.Elastics;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
 using HRBoxLibrary.Helper.Utilities;
@@ -12,43 +10,43 @@ using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
-using System.Drawing.Printing;
-using System.Linq;
-using System.Security.Cryptography.Xml;
-using System.Transactions;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
-using static PersonelManagement.Core.Model.UserPosition.UserPositionDapper;
-using static System.Runtime.InteropServices.JavaScript.JSType;
+using GetWay.Share.Model.GeneralModels.CommonModels;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Domain
 {
     public class UserPositionService : Service<UserPosition, UserPositionInsertInputVM, BoolResult, UserPositionUpdateInputVM, BoolResult, object, BoolResult, object, UserPositionOuputDTO, UserPositionListFilterVM, UserPositionOuputDTO>, IUserPositionService
     {
         private readonly IUserPositionRepository _userPositionRepository;
+        private readonly IUserRepository _userRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
-        private readonly IUserPositionLogService _userPositionLogService;
         private readonly IUserService _userService;
         private readonly IPositionService _positionService;
-
+        private readonly IPositionRepository _positionRepository;
+        private readonly IGenericElasticService<UserPositionElastics> _elasticSearch;
         public UserPositionService(IUserPositionRepository UserPositionRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper,
-            IRequestInfo requestInfo, IUserPositionLogService userPositionLogService, IUserService userService,
-            IPositionService positionService, IRequestLanguage requestLanguage) : base(UserPositionRepository, mapper)
+            IRequestInfo requestInfo, IUserService userService,
+            IPositionService positionService, IRequestLanguage requestLanguage, IGenericElasticService<UserPositionElastics> elasticSearch, IUserRepository userRepository, IPositionRepository positionRepository) : base(UserPositionRepository, mapper)
         {
             _userPositionRepository = UserPositionRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _userPositionLogService = userPositionLogService;
             _userService = userService;
             _positionService = positionService;
             _requestLanguage = requestLanguage;
+            _elasticSearch = elasticSearch;
+            _userRepository = userRepository;
+            _positionRepository = positionRepository;
         }
 
 
@@ -56,11 +54,11 @@ namespace PersonelManagement.Domain
         {
             var userInfo = await _userService.GetAsync(dto.UserId, cancellationToken);
             if (userInfo == null)
-                throw new Exception("کاربر مورد نظر معتبر نمیباشد");
+                throw new Exception("174");//کاربر مورد نظر معتبر نمیباشد
 
             var positionInfo = await _positionService.GetAsync(dto.PositionId, cancellationToken);
             if (positionInfo == null)
-                throw new Exception("پوزیشن مورد نظر معتبر نمیباشد");
+                throw new Exception("175");//پوزیشن مورد نظر معتبر نمیباشد
 
             UserPosition obj = dto.Adapt<UserPosition>();
             //UserPosition obj = _mapper.Map<UserPosition>(dto);
@@ -73,13 +71,12 @@ namespace PersonelManagement.Domain
             obj.IsDelete = false;
             obj.RecordStatus = (byte)RecordStatus.On;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _userPositionRepository.AddEntityAsync(obj, cancellationToken);
-                await _userPositionLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+            var result = await _userPositionRepository.AddEntityAsync(obj, cancellationToken);
+            var elasicData = result.Adapt<UserPositionElastics>();
+            await new UserPositionElasticsHelper(_elasticSearch, _userPositionRepository, _positionRepository).ElasticIndexer(elasicData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+
         }
 
         public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
@@ -91,37 +88,31 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _userPositionRepository.UpdateAsync(getData, cancellationToken);
-                await _userPositionLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _userPositionRepository.UpdateAsync(getData, cancellationToken);
+
+            await _elasticSearch.DeleteAsync(getData.Id.ToString());
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
         public async Task<UserPositionOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _userPositionRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { 1 }, query => query.Include(o => o.User).Include(o => o.Position));
+            var getData = await _userPositionRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, q => q.Include(o => o.User).Include(o => o.Position));
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.User.FirstName, _requestLanguage.Language);
                 if (fiterData != null)
                 {
                     var res = getData.Adapt<UserPositionOuputDTO>();
-                    //var res = _mapper.Map<UserPositionOuputDTO>(getData);
-                    res.User = new User_On_UserPositionOuputDTO
+                    res.User = new Position_User_Info_DTO
                     {
                         FirstName = LanguageManager.FilterByLanguage(getData.User.FirstName, _requestLanguage.Language).data,
-                        LastName = LanguageManager.FilterByLanguage(getData.User.FirstName, _requestLanguage.Language).data,
+                        LastName = LanguageManager.FilterByLanguage(getData.User.LastName, _requestLanguage.Language).data,
                         UserId = getData.User.UserId,
                     };
-                    res.Position = new Position_On_UserPositionOuputDTO
-                    {
-                        Id = getData.Position.Id,
-                        Name = LanguageManager.FilterByLanguage(getData.Position.Name, _requestLanguage.Language).data,
-                        JobName = LanguageManager.FilterByLanguage(getData.Position.JobName, _requestLanguage.Language).data,
-                    };
+                    res.Id = getData.Position.Id;
+                    res.Name = LanguageManager.FilterByLanguage(getData.Position.Name, _requestLanguage.Language).data;
+                    res.JobName = LanguageManager.FilterByLanguage(getData.Position.JobName, _requestLanguage.Language).data;
 
                     return res;
                 }
@@ -135,47 +126,68 @@ namespace PersonelManagement.Domain
         {
             var userInfo = await _userService.GetAsync(dto.UserId, cancellationToken);
             if (userInfo == null)
-                throw new Exception("کاربر مورد نظر معتبر نمیباشد");
+                throw new Exception("174");//کاربر مورد نظر معتبر نمیباشد
 
             var positionInfo = await _positionService.GetAsync(dto.PositionId, cancellationToken);
             if (positionInfo == null)
-                throw new Exception("پوزیشن مورد نظر معتبر نمیباشد");
+                throw new Exception("175");//پوزیشن مورد نظر معتبر نمیباشد
 
             var getData = await _userPositionRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
 
-            //getData = dto.Adapt<UserPosition>();
             dto.Adapt(getData);
-
-            //getData = _mapper.Map<UserPosition>(dto);
-
             getData.LastModifiedByUserId = _requestInfo.UserId;
-
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _userPositionRepository.UpdateAsync(getData, cancellationToken);
-                await _userPositionLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _userPositionRepository.UpdateAsync(getData, cancellationToken);
+            var elasicData = getData.Adapt<UserPositionElastics>();
+            await new UserPositionElasticsHelper(_elasticSearch, _userPositionRepository, _positionRepository).ElasticIndexer(elasicData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
 
-        public async Task<ServiceResult<Subsidy_UserPosition_List_Output_DTO>> GetByParams(UserPosition_DTO model)
+        public async Task<ServiceResult<UserPosition_List_Output_DTO>> GetByParams(UserPosition_DTO model)
         {
-            var mappingModel = model.Adapt<Subsidy_UserPosition_List_Input_Model>();
+            var pageIndex = model?.pageIndex ?? _pagingSettings.DefaultPage;
+            var pageSize = model?.pageSize ?? _pagingSettings.PageSize;
+
+            var elasticHelper =
+            new UserPositionElasticsHelper(_elasticSearch, _userPositionRepository, _positionRepository);
+
+            var esRes = await elasticHelper.ElasticFilter(model, pageIndex, pageSize);
+            if (esRes != null)
+            {
+                if (esRes.isSuccessful && esRes.Data?.Any() == true)
+                {
+                    ApplyLanguage(esRes.Data);
+                    return new ServiceResult<UserPosition_List_Output_DTO>
+                    {
+                        isSuccessful = true,
+                        data = new UserPosition_List_Output_DTO
+                        {
+                            result = esRes.Data.Adapt<List<UserPosition_Get_DTO>>(),
+                            totalCount = esRes.TotalCount
+                        }
+                    };
+                }
+            }
+
+            var mappingModel = model.Adapt<UserPosition_List_Input_Model>();
+            mappingModel.userId = _requestInfo.UserId;
             var result = await _userPositionRepository.GetByParam(mappingModel);
             if (result == null)
-                return new ServiceResult<Subsidy_UserPosition_List_Output_DTO>() { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<UserPosition_List_Output_DTO>() { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_UserPosition_List_Output_DTO>()
+            ApplyLanguage(result.data.result);
+
+            return new ServiceResult<UserPosition_List_Output_DTO>()
             {
-                data = new Subsidy_UserPosition_List_Output_DTO()
+                data = new UserPosition_List_Output_DTO()
                 {
-                    result = result.data.result.Adapt<List<Subsidy_UserPosition_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<UserPosition_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 isSuccessful = result.isSuccessful,
@@ -183,17 +195,17 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_Get_FirstBoss_Model>> GetFirstBossinChart(PositionFirstBoss_Dto model)
+        public async Task<ServiceResult<Position_Get_FirstBoss_Model>> GetFirstBossinChart(PositionFirstBossDto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_FirstBoss_Input_Model>();
+            var mappingModel = model.Adapt<Position_FirstBoss_Input_Model>();
             var result = await _userPositionRepository.GetFirstBossinChart(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_Get_FirstBoss_Model> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_Get_FirstBoss_Model> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_Get_FirstBoss_Model>
+            return new ServiceResult<Position_Get_FirstBoss_Model>
             {
-                data = new Subsidy_Position_Get_FirstBoss_Model()
+                data = new Position_Get_FirstBoss_Model()
                 {
                     UserId = result.data.UserId,
                 },
@@ -202,17 +214,17 @@ namespace PersonelManagement.Domain
             };
         }
 
-
-        public async Task<PagedResult<UserPositionListDTO>> UserOganizationDepartmentAsync(int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<UserPositionListDTO>> UserOganizationDepartmentAsync(PaginationVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
+
             var getData = new PagedResult<UserPositionListDTO>();
 
-            var model = new Subsidy_UserPosition_List_Input_Model()
+            var model = new UserPosition_List_Input_Model()
             {
-                pageIndex = pageIndex,
-                pageSize = pageSize,
+                pageIndex = PageIndex,
+                pageSize = PageSize,
             };
 
             var data = await _userPositionRepository.GetByParam(model);
@@ -257,10 +269,10 @@ namespace PersonelManagement.Domain
         {
             List<UserPositionDto> data = new List<UserPositionDto>();
 
-            Subsidy_UserPosition_List_Input_Model model = new Subsidy_UserPosition_List_Input_Model()
+            UserPosition_List_Input_Model model = new UserPosition_List_Input_Model()
             {
                 positionId = positionId,
-                pageSize = int.MaxValue
+
             };
             var userPositions = await _userPositionRepository.GetByParam(model);
             foreach (var item in userPositions.data.result)
@@ -280,6 +292,28 @@ namespace PersonelManagement.Domain
             }
             return data;
         }
+
+        public async Task<BoolResult> Reindex(CancellationToken cancellationToken)
+            => await new UserPositionElasticsHelper(_elasticSearch, _userPositionRepository, _positionRepository).Reindex(cancellationToken);
+
+        public async Task<BoolResult> IndexRemove()
+            => await new UserPositionElasticsHelper(_elasticSearch, _userPositionRepository, _positionRepository).IndexRemove();
+
+        public Task<BoolResult> DeleteAllIndicesAsync()
+        {
+            throw new NotImplementedException();
+        }
+
+        private void ApplyLanguage(IEnumerable<dynamic> items)
+        {
+            foreach (var item in items)
+            {
+                item.Name = LanguageManager
+                    .FilterByLanguage(item.Name, _requestLanguage.Language)
+                    .data;
+            }
+        }
+
     }
 }
 

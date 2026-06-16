@@ -1,29 +1,48 @@
-using HRBoxLibrary.Helper.Utilities;
-using HRBoxLibrary.Helper.Extensions;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.QueryHelper;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
+
+
 namespace PersonelManagement.Infrastructure.DAL
 {
     public class DocumentRepository : Repository<Document>, IDocumentRepository
     {
-        public DocumentRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo) : base(dbContext, requestInfo)
+        private readonly IUnitOfWork _unitOfWork;
+
+        public DocumentRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo, IUnitOfWork unitOfWork) : base(dbContext, requestInfo)
         {
-        }
-        public async Task<PagedResult<Document>> List(long userId, int PageIndex, int Pagesize, CancellationToken cancellationToken)
-        {
-            int TotalCount = 0;
-            TotalCount = await Table.Where(w => !w.IsDelete && w.UserId == userId).Include(i => i.DocumentType).CountAsync(cancellationToken);
-            return await Table.Where(w => !w.IsDelete && w.UserId == userId).Include(i => i.DocumentType).GetPagedAsync(PageIndex, Pagesize, TotalCount, cancellationToken);
+            _unitOfWork = unitOfWork;
+
         }
         public async Task<Document?> GetByUserIdAndDocumentTypeId(long userId, int DocumentTypeId, CancellationToken cancellationToken)
         {
             return await Table.Where(o => o.UserId == userId && o.DocumentTypeId == DocumentTypeId).FirstOrDefaultAsync(cancellationToken);
         }
 
+        public async Task<SPResult<DocumentOuputDTOList>> GetByParam(DocumentListFilterVM model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<DocumentOuputDTO, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserDocumentByParams]", model);
+            return new SPResult<DocumentOuputDTOList>()
+            {
+                isSuccessful = result.isSuccessful,
+                errorMessage = result.errorMessage,
+                data = new DocumentOuputDTOList()
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<List<Document>> GetByDocumentTypeId(long documentTypeId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.DocumentTypeId == documentTypeId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
     }
 }
 

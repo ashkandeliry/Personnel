@@ -1,15 +1,15 @@
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Extensions;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
 using HRBoxLibrary.Helper.Utilities;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
-using System.Linq.Expressions;
-using static PersonelManagement.Core.Model.User.UserDapper;
+
 namespace PersonelManagement.Infrastructure.DAL
 {
     public class UserRepository : Repository<User>, IUserRepository
@@ -38,12 +38,15 @@ namespace PersonelManagement.Infrastructure.DAL
 
         }
 
-        public async Task<List<User>> GetByOrganizationId(long OrganizationId, CancellationToken cancellationToken)
+        public async Task<List<User>> GetByOrganizationId(int OrganizationId, CancellationToken cancellationToken)
         {
             return await Table.Where(w => w.DefaultOrganizationId == OrganizationId).ToListAsync(cancellationToken);
         }
 
-
+        public async Task<List<User>> GetAllForElasticsAsync(CancellationToken cancellationToken)
+        {
+            return await Table.AsNoTracking().Where(w => w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
         public async Task<User?> GetByUserName(string UserName, CancellationToken cancellationToken)
         {
             return await Table.Where(w => w.Username == UserName).FirstOrDefaultAsync(cancellationToken);
@@ -53,13 +56,14 @@ namespace PersonelManagement.Infrastructure.DAL
         {
             return await Table.Where(w => w.Username == UserName && w.Password == Password).FirstOrDefaultAsync(cancellationToken);
         }
-        public async Task<User?> GetByUserId(long UserId, CancellationToken cancellationToken, params Expression<Func<User, object>>[] includes)
+        public async Task<User?> GetByUserId(long userId, CancellationToken cancellationToken)
         {
-            return await Table.Where(w => w.UserId == UserId).FirstOrDefaultAsync(cancellationToken);
+            return await Table.Where(w => w.UserId == userId).FirstOrDefaultAsync(cancellationToken);
         }
+
         public async Task<List<User>> GetByListUserId(List<long> Ids, CancellationToken cancellationToken)
         {
-            return await Table.Where(w => Ids.Contains(w.UserId)).ToListAsync(cancellationToken);
+            return await Table.Where(w => Ids.Contains(w.UserId) && w.DeletedOnDate == null).ToListAsync(cancellationToken);
         }
 
 
@@ -92,33 +96,63 @@ namespace PersonelManagement.Infrastructure.DAL
                 }
             };
         }
-
-
-        public async Task<SPResult<Subsidy_User_List_Model>> SearchAllLowerUserPositionsByPositionId(Subsidy_User_Input_Model model)
+       
+        
+        public async Task<SPResult<Search_User_List_Model>> GetUsersByPositionIdAsync(Filter_UserByPosition_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_User_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerUserPositionsByPositionId]", model);
-            return new SPResult<Subsidy_User_List_Model>()
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Search_User_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUsersByPositionId]", model);
+            return new SPResult<Search_User_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_User_List_Model()
+                data = new Search_User_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords
                 }
             };
         }
-        public async Task<SPResult<Subsidy_UserInfo_List_Model>> GetPersonnelInfo(Subsidy_UserInfo_Input_Model model)
+
+
+        public async Task<SPResult<User_List_Model>> SearchAllLowerUserPositionsByPositionId(User_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryAsync<Subsidy_UserInfo_Get_Model>(_unitOfWork, "[dbo].[usp_GetPersonnelInfo]", model);
-            return new SPResult<Subsidy_UserInfo_List_Model>()
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<User_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerUserPositionsByPositionId]", model);
+            return new SPResult<User_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserInfo_List_Model()
+                data = new User_List_Model()
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords
+                }
+            };
+        }
+        public async Task<SPResult<UserInfo_List_Model>> GetPersonnelInfo(UsersInfo_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryAsync<UserInfo_Get_Model>(_unitOfWork, "[dbo].[usp_GetPersonnelInfo]", model);
+            return new SPResult<UserInfo_List_Model>()
+            {
+                isSuccessful = result.isSuccessful,
+                errorMessage = result.errorMessage,
+                data = new UserInfo_List_Model()
                 {
                     result = result.data,
-                    totalCount = result.data.Select(x=>x.TotalCount).FirstOrDefault(),
+                    totalCount = result.data.Select(x => x.TotalCount).FirstOrDefault(),
+                }
+            };
+        }
+        public async Task<SPResult<UserOuputDTOList>> GetByParam(UserListFilterVM model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserOuputDTO, ListTotalCountVM>(_unitOfWork, "dbo.usp_GetUserByParams", model);
+            return new SPResult<UserOuputDTOList>()
+            {
+                isSuccessful = result.isSuccessful,
+                errorMessage = result.errorMessage,
+                data = new UserOuputDTOList()
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
                 }
             };
         }

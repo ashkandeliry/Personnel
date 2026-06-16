@@ -1,24 +1,14 @@
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Extensions;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
-using HRBoxLibrary.Helper.Utilities;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
-using System.Collections.Generic;
 using System.Data;
-using System.Data.Entity.Core.Objects.DataClasses;
-using System.Drawing.Printing;
-using System.Linq.Expressions;
-using System.Threading;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
-using static PersonelManagement.Core.Model.UserPosition.UserPositionDapper;
+
 namespace PersonelManagement.Infrastructure.DAL
 {
 
@@ -30,14 +20,14 @@ namespace PersonelManagement.Infrastructure.DAL
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<SPResult<Subsidy_UserPosition_List_Model>> GetByParam(Subsidy_UserPosition_List_Input_Model model)
+        public async Task<SPResult<UserPosition_List_Model>> GetByParam(UserPosition_List_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
-            return new SPResult<Subsidy_UserPosition_List_Model>()
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
+            return new SPResult<UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserPosition_List_Model()
+                data = new UserPosition_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
@@ -45,14 +35,14 @@ namespace PersonelManagement.Infrastructure.DAL
             };
         }
 
-        public async Task<SPResult<Subsidy_UserPosition_List_Model>> GetUpperUserIdsInChart(Subsidy_UserPosition_InChart model)
+        public async Task<SPResult<UserPosition_List_Model>> GetUpperUserIdsInChart(UserPosition_InChart model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
-            return new SPResult<Subsidy_UserPosition_List_Model>()
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
+            return new SPResult<UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserPosition_List_Model()
+                data = new UserPosition_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
@@ -60,29 +50,33 @@ namespace PersonelManagement.Infrastructure.DAL
             };
         }
 
-
-        public async Task<SPResult<Subsidy_UserPosition_Id_Model>> GetUpperUserIdsInChart(Subsidy_UserPosition_Id_InChart model)
+        public async Task<List<UserPosition>> GetByUserIdAsync(long UserId, CancellationToken cancellationToken)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
-            return new SPResult<Subsidy_UserPosition_Id_Model>()
+            return await Table.Where(w => w.UserId == UserId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
+        public async Task<SPResult<UserPosition_Id_Model>> GetUpperUserIdsInChart(UserPosition_Id_InChart model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUpperUserIdsInChart]", model);
+            return new SPResult<UserPosition_Id_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserPosition_Id_Model()
+                data = new UserPosition_Id_Model()
                 {
                     result = result.dataT.Select(x => x.UserId).ToList(),
                     totalCount = result.dataG.totalRecords,
                 }
             };
         }
-        public async Task<SPResult<Subsidy_UserPosition_List_Model>> SearchAllLowerUserPositions(Subsidy_UserPosition_Id_InChart model)
+        public async Task<SPResult<UserPosition_List_Model>> SearchAllLowerUserPositions(UserPosition_Id_InChart model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_SearchAllLowerUserPositions]", model);
-            return new SPResult<Subsidy_UserPosition_List_Model>()
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_SearchAllLowerUserPositions]", model);
+            return new SPResult<UserPosition_List_Model>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Subsidy_UserPosition_List_Model()
+                data = new UserPosition_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
@@ -90,31 +84,31 @@ namespace PersonelManagement.Infrastructure.DAL
             };
         }
 
-        public async Task<SPResult<Subsidy_Position_Get_FirstBoss_Model>> GetFirstBossinChart(Subsidy_Position_FirstBoss_Input_Model model)
+        public async Task<SPResult<Position_Get_FirstBoss_Model>> GetFirstBossinChart(Position_FirstBoss_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryFirstOrDefaultAsync<Subsidy_Position_Get_FirstBoss_Model>(_unitOfWork, "[dbo].[usp_GetFirstBossinChart]", model);
+            var result = await QueryHelper.GetQueryFirstOrDefaultAsync<Position_Get_FirstBoss_Model>(_unitOfWork, "[dbo].[usp_GetFirstBossinChart]", model);
 
-            return new SPResult<Subsidy_Position_Get_FirstBoss_Model>
+            return new SPResult<Position_Get_FirstBoss_Model>
             {
-                data = new Subsidy_Position_Get_FirstBoss_Model
+                data = new Position_Get_FirstBoss_Model
                 {
                     UserId = result.data != null ? result.data.UserId : -1,
                 },
                 isSuccessful = result.isSuccessful
             };
         }
-        public async Task<List<UserPosition>> GetByUserIdAndOrganizationIdAsync(long UserId, int organizationId, CancellationToken cancellationToken, params Expression<Func<UserPosition, object>>[] includes)
+        public async Task<List<UserPosition>> GetByUserIdAndOrganizationIdAsync(long UserId, int organizationId, CancellationToken cancellationToken)
         {
-            Subsidy_UserPosition_List_Input_Model model = new Subsidy_UserPosition_List_Input_Model()
+            UserPosition_List_Input_Model model = new UserPosition_List_Input_Model()
             {
                 userId = UserId,
                 orgId = organizationId,
                 pageSize = int.MaxValue,
             };
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserPosition_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserPositionByParams]", model);
 
             var data = result.dataT
-                .Select(x=> new UserPosition()
+                .Select(x => new UserPosition()
                 {
                     UserId = x.UserId,
                     CreatedByUserId = x.CreatedByUserId,
@@ -125,8 +119,34 @@ namespace PersonelManagement.Infrastructure.DAL
                     IsDelete = x.IsDelete,
                     LastModifiedByUserId = x.LastModifiedByUserId,
                     LastModifiedOnDate = x.LastModifiedOnDate,
+                    PositionId = x.PositionId,
+                    Position = new Position { Name = x.Name }
                 }).ToList();
             return data;
+        }
+
+        public async Task<List<UserPosition>> GetByPositionIdAsync(int positionId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.PositionId == positionId).ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<UserPosition>> GetByPositionIdAsync(int positionId, bool isDeleted, CancellationToken cancellationToken)
+        {
+            if (!isDeleted)
+                return await Table.Where(w => w.PositionId == positionId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+            else
+                return await Table.Where(w => w.PositionId == positionId && w.DeletedOnDate != null).ToListAsync(cancellationToken);
+
+        }
+
+        public async Task<List<UserPosition>> GetByPositionIds(List<int> positionIds, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => positionIds.Contains(w.PositionId) && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<UserPosition>> GetAllForElasticsAsync(CancellationToken cancellationToken)
+        {
+            return await Table.AsNoTracking().Where(w => w.DeletedOnDate == null).ToListAsync(cancellationToken);
         }
     }
 }

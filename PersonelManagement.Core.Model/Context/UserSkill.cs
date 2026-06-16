@@ -31,6 +31,12 @@ public partial class UserSkill
 
     public bool IsDelete { get; set; }
 
+    public string? Category { get; set; }
+
+    public bool? IsHardSkill { get; set; }
+
+    public bool? IsSoftSkill { get; set; }
+
     public virtual Skill Skill { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;

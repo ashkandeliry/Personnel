@@ -7,7 +7,7 @@ public partial class OrganizationLocation
 {
     public long Id { get; set; }
 
-    public long OrganizationId { get; set; }
+    public int OrganizationId { get; set; }
 
     public Guid? AttachmentId { get; set; }
 
@@ -42,6 +42,10 @@ public partial class OrganizationLocation
     public byte RecordStatus { get; set; }
 
     public bool IsDelete { get; set; }
+
+    public bool? IsItVisible { get; set; }
+
+    public int? Province { get; set; }
 
     public virtual Organization Organization { get; set; } = null!;
 }

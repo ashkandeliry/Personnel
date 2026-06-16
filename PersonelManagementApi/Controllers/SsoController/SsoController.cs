@@ -1,15 +1,11 @@
-﻿using CoreApiResponse;
-using GetWay.Share.Model.Enums;
+﻿using GetWay.Share.Model;
 using GetWay.Share.Model.Personel.Core.Model;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Service.Api.Controllers;
+using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Service;
-using BaseController = Service.Api.Controllers.BaseController;
-using GetWay.Share.Model;
-using static HRBoxLibrary.Helper.Utilities.ResultModel;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
 
 namespace PersonelManagement.Controllers
 {
@@ -34,28 +30,38 @@ namespace PersonelManagement.Controllers
             return Ok(await _service.GetTokenByUserName(model, cancellationToken));
         }
 
-        [HttpGet, Route("GetTokenByOrganization/{id}")]
-        public async Task<IActionResult> GetTokenByOrganization([FromRoute] int id, CancellationToken cancellationToken)
+        [HttpGet, Route("GetToken/{id}"), AllowAnonymous]
+        public async Task<IActionResult> GetToken([FromRoute] int id, CancellationToken cancellationToken)
         {
-            var result = await _service.GetTokenByOrganization(id, cancellationToken);
+            var result = await _service.GetToken(id, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);
         }
-        [HttpGet, Route("GetTokenByUserPosition/{id}")]
-        public async Task<IActionResult> GetTokenByUserPosition([FromRoute] int id, CancellationToken cancellationToken)
-        {
-            var result = await _service.GetTokenByUserPosition(id, cancellationToken);
-            if (result == null)
-            {
-                return NotFound(SystemGeneralMessage.NotFound);
-            }
-            if (result.Result==false)
-            {
-                return BadRequest(result.Message);
-            }
-            return Ok(result);
-        }
+
+
+        //[HttpGet, Route("GetTokenByOrganization/{id}")]
+        //public async Task<IActionResult> GetTokenByOrganization([FromRoute] int id, CancellationToken cancellationToken)
+        //{
+        //    var result = await _service.GetTokenByOrganization(id, cancellationToken);
+        //    if (result == null)
+        //        return NotFound(SystemGeneralMessage.NotFound);
+        //    return Ok(result);
+        //}
+        //[HttpGet, Route("GetTokenByUserPosition/{id}")]
+        //public async Task<IActionResult> GetTokenByUserPosition([FromRoute] int id, CancellationToken cancellationToken)
+        //{
+        //    var result = await _service.GetTokenByUserPosition(id, cancellationToken);
+        //    if (result == null)
+        //    {
+        //        return NotFound(SystemGeneralMessage.NotFound);
+        //    }
+        //    if (result.Result==false)
+        //    {
+        //        return BadRequest(result.Message);
+        //    }
+        //    return Ok(result);
+        //}
         [HttpPost, Route("SendOTP"), AllowAnonymous]
         public async Task<IActionResult> SendOTP([FromBody] SendOTPVM sendOTPVM, CancellationToken cancellationToken)
         {
@@ -132,19 +138,15 @@ namespace PersonelManagement.Controllers
         public async Task<IActionResult> Authorize(CancellationToken cancellationToken)
         {
             var result = await _service.Authorize(cancellationToken);
-            if (result == null)
-                return Unauthorized(SystemGeneralMessage.NotFound);
             if (!result.Data)
-                return Unauthorized(result.Message);
-            return Ok(result);
+                return Unauthorized();
+            return Ok();
         }
 
-        [HttpGet, Route("RemoveToken")]
+        [HttpDelete, Route("RemoveToken")]
         public async Task<IActionResult> RemoveToken(CancellationToken cancellationToken)
         {
             var result = await _service.RemoveToken(cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
             if (!result.Data)
                 return BadRequest(result.Message);
             return Ok(result);
@@ -158,5 +160,59 @@ namespace PersonelManagement.Controllers
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);
         }
+
+
+        #region TokenController
+        [HttpPost]
+        [Route("Token")]
+        public async Task<IActionResult> Create([FromBody] TokenInsertInputVM dto, CancellationToken cancellationToken)
+        {
+            var result = await _service.CreateAsync(dto, cancellationToken);
+            if (!result.Data)
+                return BadRequest(result.Message);
+            return Ok(result);
+        }
+        [HttpPut]
+        [Route("Token/{id}")]
+        public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] TokenUpdateInputVM dto, CancellationToken cancellationToken)
+        {
+            var result = await _service.UpdateAsync(id, dto, cancellationToken);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            if (!result.Data)
+                return BadRequest(result.Message);
+            return Ok(result);
+        }
+        [HttpDelete]
+        [Route("Token/{id}")]
+        public async Task<IActionResult> Delete([FromRoute] Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _service.DeleteAsync(id, cancellationToken);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            if (!result.Data)
+                return BadRequest(result.Message);
+            return Ok(result);
+        }
+        [HttpGet]
+        [Route("Token/{id}")]
+        public async Task<IActionResult> Get([FromRoute] Guid id, CancellationToken cancellationToken)
+        {
+            var result = await _service.GetAsync(id, cancellationToken);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+
+        [HttpGet]
+        [Route("Token/List")]
+        public async Task<IActionResult> PagedList([FromQuery] Token_List_Input_Model dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        {
+            var result = await _service.ListAsync(dto, pageSize, pageIndex);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+        #endregion
     }
 }

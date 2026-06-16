@@ -29,5 +29,11 @@ public partial class Skill
 
     public bool IsDelete { get; set; }
 
+    public string? Logo { get; set; }
+
+    public string? TitleLogo { get; set; }
+
+    public Guid? FileId { get; set; }
+
     public virtual ICollection<UserSkill> UserSkills { get; set; } = new List<UserSkill>();
 }

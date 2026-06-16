@@ -1,7 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net7.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -11,10 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
-	  <ProjectReference Include="..\ShareModels\GetWay.Share.Model\GetWay.Share.Model.csproj" />
 	  <ProjectReference Include="..\PersonelManagement.Core.Model\PersonelManagement.Core.Model.csproj" />
 	  <ProjectReference Include="..\PersonelManagement.Core\PersonelManagement.Core.csproj" />
-	  <ProjectReference Include="..\ShareModels\HrBoxHelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
+	  <ProjectReference Include="..\sharemodels\GetWay.Share.Model\GetWay.Share.Model.csproj" />
+	  <ProjectReference Include="..\sharemodels\hrboxhelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
   </ItemGroup>
 
 </Project>

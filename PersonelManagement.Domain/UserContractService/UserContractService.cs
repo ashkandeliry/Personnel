@@ -15,6 +15,8 @@ using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
 using System.Transactions;
+using Personel.Core.Model;
+
 
 namespace PersonelManagement.Domain;
 
@@ -36,10 +38,11 @@ public class UserContractService : IUserContractService
         _requestLanguage = requestLanguage;
     }
 
-    public async Task<PagedResult<UsersContractOuputDTO>> ListAsync(UsersContractListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+    public async Task<PagedResult<UsersContractOuputDTO>> ListAsync(UsersContractListFilterVM dto, CancellationToken cancellationToken)
     {
-        var PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-        var PageSize = pageSize ?? _pagingSettings.PageSize;
+        int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+        int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
+
         var data = await _repository.List(PageIndex, PageSize, dto.UserId, cancellationToken);
         PagedResult<UsersContractOuputDTO> PagedData = new PagedResult<UsersContractOuputDTO>
         {
@@ -58,7 +61,7 @@ public class UserContractService : IUserContractService
                 var res = item.Adapt<UsersContractOuputDTO>();
                 res.Name = LanguageManager.FilterByLanguage(item.Name, _requestLanguage.Language).data;
                 res.Description = LanguageManager.FilterByLanguage(item.Description, _requestLanguage.Language).data;
-                res.User = new User_On_UsersContractOuputDTO
+                res.User = new UsersContractUserDto
                 {
                     FirstName = LanguageManager.FilterByLanguage(item.User.FirstName, _requestLanguage.Language).data,
                     LastName = LanguageManager.FilterByLanguage(item.User.LastName, _requestLanguage.Language).data,

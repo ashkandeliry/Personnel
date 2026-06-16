@@ -1,24 +1,20 @@
-using CoreApiResponse;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Models;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using Microsoft.AspNetCore.Mvc;
+using Personel.Core.Model;
 using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
-using Service.Api.Controllers;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
-using static PersonelManagement.Core.Model.UserPosition.UserPositionDapper;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class UserPositionController : GenericController<UserPosition, UserPositionInsertInputVM, BoolResult, UserPositionUpdateInputVM, BoolResult, object, BoolResult, object, UserPositionOuputDTO, UserPositionListFilterVM, UserPositionOuputDTO>
+    public class UserPositionController : BaseController
     {
         private readonly IUserPositionService _service;
         private readonly IPositionService _positionService;
-        public UserPositionController(IUserPositionService service, IPositionService positionService) : base(service)
+        public UserPositionController(IUserPositionService service, IPositionService positionService) 
         {
             _service = service;
             _positionService = positionService;
@@ -27,7 +23,7 @@ namespace PersonelManagement.Controllers
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] UserPositionInsertInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Create([FromBody] UserPositionInsertInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
             if (!result.Data)
@@ -36,7 +32,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] UserPositionUpdateInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Update([FromRoute] long id, [FromBody] UserPositionUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
             if (result == null)
@@ -47,7 +43,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
             if (result == null)
@@ -58,7 +54,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
             if (result == null)
@@ -69,9 +65,9 @@ namespace PersonelManagement.Controllers
         //TODO Add Gateway
         [HttpGet]
         [Route("UserOganizationDepartmentPersonnel/{id}")]
-        public async Task<IActionResult> UserOganizationDepartmentPersonnel([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> UserOganizationDepartmentPersonnel([FromRoute] int id, CancellationToken cancellationToken)
         {
-            var result = await _positionService.UserOganizationDepartmentPersonnelAsync(id, cancellationToken);
+            var result = await _positionService.GetAsync(id, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);
@@ -93,7 +89,7 @@ namespace PersonelManagement.Controllers
 
         [HttpGet]
         [Route("FirstBossinChart")]
-        public async Task<IActionResult> GetFirstBossinChart([FromQuery] PositionFirstBoss_Dto dto)
+        public async Task<IActionResult> GetFirstBossinChart([FromQuery] PositionFirstBossDto dto)
         {
             var result = await _service.GetFirstBossinChart(dto);
             if (result.isSuccessful)
@@ -107,9 +103,9 @@ namespace PersonelManagement.Controllers
 
         [HttpGet]
         [Route("UserOganizationDepartment")]
-        public async Task<IActionResult> PagedUserOganizationDepartment([FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> PagedUserOganizationDepartment([FromQuery] PaginationVM dto, CancellationToken cancellationToken)
         {
-            var result = await _service.UserOganizationDepartmentAsync(pageSize, pageIndex, cancellationToken);
+            var result = await _service.UserOganizationDepartmentAsync(dto, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);
@@ -121,6 +117,24 @@ namespace PersonelManagement.Controllers
             var result = await _service.GetPersonInPosition(positionId, cancellationToken);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+
+        [HttpDelete, Route("IndexRemove")]
+        public async Task<IActionResult> IndexRemove(CancellationToken cancellationToken)
+        {
+            var result = await _service.IndexRemove();
+            if (!result.Data)
+                return BadRequest(result.Message);
+            return Ok(result);
+        }
+
+        [HttpPost, Route("Reindex")]
+        public async Task<IActionResult> Reindex(CancellationToken cancellationToken)
+        {
+            var result = await _service.Reindex(cancellationToken);
+            if (!result.Data)
+                return BadRequest(result.Message);
             return Ok(result);
         }
     }

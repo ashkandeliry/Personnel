@@ -1,22 +1,18 @@
-﻿using GetWay.Share.Model.Personel.Core.Model;
-using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Models;
-using HRBoxLibrary.Helper.Utilities;
-using PersonelManagement.Core.Model.Context;
+﻿using HRBoxLibrary.Helper.Models;
+using Personel.Core.Model;
 using PersonelManagement.Core.Model;
-using Service.Core.Service;
-using Microsoft.AspNetCore.Mvc;
-using GetWay.Share.Model.Personel.Core.Model.EducationVM;
 
 
 namespace PersonelManagement.Core.Service
 {
-    public interface IUserCourseService : IService<UserCourse, UsersCourseInsertInputVM, BoolResult, UsersCourseUpdateInputVM, BoolResult, object, BoolResult, object, UsersCourseOuputDTO, UsersCourseListFilterVM, UsersCourseOuputDTO>
+    public interface IUserCourseService 
     {
         public Task<BoolResult> CreateAsync(UsersCourseInsertInputVM model, CancellationToken cancellationToken);
-        public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
-        public Task<BoolResult> UpdateAsync(long id, UsersCourseUpdateInputVM model, CancellationToken cancellationToken);
-        public Task<PagedResult<UsersCourseOuputDTO>> ListAsync(UsersCourseListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
-        public Task<UsersCourseOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
+        public Task<BoolResult> DeleteAsync(int id, CancellationToken cancellationToken);
+        public Task<BoolResult> UpdateAsync(int id, UsersCourseUpdateInputVM model, CancellationToken cancellationToken);
+        public Task<UsersCourseOuputDTO> GetAsync(int id, CancellationToken cancellationToken);
+        public Task<ServiceResult<UsersCourseOuputDTOList>> GetByParams(UsersCourseListFilterVM model);
+
+
     }
 }

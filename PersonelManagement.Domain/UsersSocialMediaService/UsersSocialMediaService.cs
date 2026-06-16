@@ -1,21 +1,19 @@
-using HRBoxLibrary.Helper.Utilities;
+using GetWay.Share.Model.GeneralModels;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
+using HRBoxLibrary.Helper.Utilities;
+using Mapster;
 using MapsterMapper;
-using PersonelManagement.Core.Service;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using GetWay.Share.Model.Enums;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
-using MultiLanguage.Helper;
-using System.Transactions;
-using HRBoxLibrary.Helper;
-using Mapster;
+using PersonelManagement.Core.Service;
+using Service.Domain;
+
 namespace PersonelManagement.Domain
 {
     public class UsersSocialMediaService : Service<UsersSocialMedium, UsersSocialMediaInsertInputVM, BoolResult, UsersSocialMediaUpdateInputVM, BoolResult, object, BoolResult, object, UsersSocialMediaOuputDTO, UsersSocialMediaListFilterVM, UsersSocialMediaOuputDTO>, IUsersSocialMediaService
@@ -24,17 +22,15 @@ namespace PersonelManagement.Domain
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IUsersSocialMediaLogService _socialMediaLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
-        public UsersSocialMediaService(IUsersSocialMediaRepository UsersSocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo, IUsersSocialMediaLogService socialMediaLogService, IRequestLanguage requestLanguage) : base(UsersSocialMediaRepository, mapper)
+        public UsersSocialMediaService(IUsersSocialMediaRepository UsersSocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(UsersSocialMediaRepository, mapper)
         {
             _UsersSocialMediaRepository = UsersSocialMediaRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _socialMediaLogService = socialMediaLogService;
             _requestLanguage = requestLanguage;
         }
 
@@ -45,15 +41,13 @@ namespace PersonelManagement.Domain
             obj.CreatedByUserId = _requestInfo.UserId;
             obj.CreatedOnDate = DateTime.Now;
             obj.IsDelete = false;
+            obj.UserId = _requestInfo.UserId;
             obj.RecordStatus = (byte)RecordStatus.On;
             obj.Address = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Address);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _UsersSocialMediaRepository.AddEntityAsync(obj, cancellationToken);
-                await _socialMediaLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _UsersSocialMediaRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -66,12 +60,9 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UsersSocialMediaRepository.UpdateAsync(getData, cancellationToken);
-                await _socialMediaLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _UsersSocialMediaRepository.UpdateAsync(getData, cancellationToken);
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -91,10 +82,10 @@ namespace PersonelManagement.Domain
                 return null;
         }
 
-        public async Task<PagedResult<UsersSocialMediaOuputDTO>> ListAsync(UsersSocialMediaListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<UsersSocialMediaOuputDTO>> ListAsync(UsersSocialMediaListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _UsersSocialMediaRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -130,17 +121,14 @@ namespace PersonelManagement.Domain
             dto.Adapt(getData);
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
-
+            getData.UserId = _requestInfo.UserId;
             getData.LastModifiedOnDate = DateTime.Now;
-            getData.Id =id;
-            getData.Address = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Address,getData.Address);
+            getData.Id = id;
+            getData.Address = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Address, getData.Address);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UsersSocialMediaRepository.UpdateAsync(getData, cancellationToken);
-                await _socialMediaLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _UsersSocialMediaRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

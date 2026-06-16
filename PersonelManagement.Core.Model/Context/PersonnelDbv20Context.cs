@@ -11,59 +11,43 @@ public partial class PersonnelDbv20Context : DbContext
     {
     }
 
-    public virtual DbSet<AssetRole> AssetRoles { get; set; }
+    public virtual DbSet<AssetPermission> AssetPermissions { get; set; }
 
-    public virtual DbSet<AssetRoleLog> AssetRoleLogs { get; set; }
+    public virtual DbSet<AssetPermissionType> AssetPermissionTypes { get; set; }
+
+    public virtual DbSet<AssetRole> AssetRoles { get; set; }
 
     public virtual DbSet<AssetType> AssetTypes { get; set; }
 
-    public virtual DbSet<AssetTypeLog> AssetTypeLogs { get; set; }
-
     public virtual DbSet<Document> Documents { get; set; }
-
-    public virtual DbSet<DocumentLog> DocumentLogs { get; set; }
 
     public virtual DbSet<DocumentType> DocumentTypes { get; set; }
 
-    public virtual DbSet<DocumentTypeLog> DocumentTypeLogs { get; set; }
+    public virtual DbSet<HealthParameter> HealthParameters { get; set; }
 
     public virtual DbSet<LocationType> LocationTypes { get; set; }
-
-    public virtual DbSet<LocationTypeLog> LocationTypeLogs { get; set; }
 
     public virtual DbSet<Organization> Organizations { get; set; }
 
     public virtual DbSet<OrganizationLocation> OrganizationLocations { get; set; }
 
-    public virtual DbSet<OrganizationLocationsLog> OrganizationLocationsLogs { get; set; }
-
-    public virtual DbSet<OrganizationLog> OrganizationLogs { get; set; }
-
     public virtual DbSet<Package> Packages { get; set; }
 
-    public virtual DbSet<PackageLog> PackageLogs { get; set; }
-
     public virtual DbSet<PackageRole> PackageRoles { get; set; }
-
-    public virtual DbSet<PackageRoleLog> PackageRoleLogs { get; set; }
 
     public virtual DbSet<PendingUser> PendingUsers { get; set; }
 
     public virtual DbSet<PermissionRole> PermissionRoles { get; set; }
 
-    public virtual DbSet<PermissionRoleLog> PermissionRoleLogs { get; set; }
-
     public virtual DbSet<Position> Positions { get; set; }
 
-    public virtual DbSet<PositionLog> PositionLogs { get; set; }
+    public virtual DbSet<SchemaVersion> SchemaVersions { get; set; }
 
     public virtual DbSet<Skill> Skills { get; set; }
 
-    public virtual DbSet<SkillLog> SkillLogs { get; set; }
-
-    public virtual DbSet<SocialMediaLog> SocialMediaLogs { get; set; }
-
     public virtual DbSet<SocialMedium> SocialMedia { get; set; }
+
+    public virtual DbSet<TestDbUp> TestDbUps { get; set; }
 
     public virtual DbSet<Token> Tokens { get; set; }
 
@@ -71,63 +55,35 @@ public partial class PersonnelDbv20Context : DbContext
 
     public virtual DbSet<UserAccessLevel> UserAccessLevels { get; set; }
 
-    public virtual DbSet<UserAccessLevelsLog> UserAccessLevelsLogs { get; set; }
-
     public virtual DbSet<UserAchivement> UserAchivements { get; set; }
-
-    public virtual DbSet<UserAchivementLog> UserAchivementLogs { get; set; }
 
     public virtual DbSet<UserContract> UserContracts { get; set; }
 
-    public virtual DbSet<UserContractLog> UserContractLogs { get; set; }
-
     public virtual DbSet<UserCourse> UserCourses { get; set; }
 
-    public virtual DbSet<UserCourseLog> UserCourseLogs { get; set; }
+    public virtual DbSet<UserDependent> UserDependents { get; set; }
 
     public virtual DbSet<UserDetail> UserDetails { get; set; }
 
-    public virtual DbSet<UserDetailLog> UserDetailLogs { get; set; }
-
     public virtual DbSet<UserEducation> UserEducations { get; set; }
 
-    public virtual DbSet<UserEducationLog> UserEducationLogs { get; set; }
-
-    public virtual DbSet<UserHealthRecord> UserHealthRecords { get; set; }
-
-    public virtual DbSet<UserHealthRecordLog> UserHealthRecordLogs { get; set; }
+    public virtual DbSet<UserHealthParameter> UserHealthParameters { get; set; }
 
     public virtual DbSet<UserJob> UserJobs { get; set; }
 
-    public virtual DbSet<UserJobsLog> UserJobsLogs { get; set; }
-
     public virtual DbSet<UserOrganization> UserOrganizations { get; set; }
 
-    public virtual DbSet<UserOrganizationLog> UserOrganizationLogs { get; set; }
+    public virtual DbSet<UserPermission> UserPermissions { get; set; }
 
     public virtual DbSet<UserPosition> UserPositions { get; set; }
 
-    public virtual DbSet<UserPositionLog> UserPositionLogs { get; set; }
-
     public virtual DbSet<UserRelation> UserRelations { get; set; }
-
-    public virtual DbSet<UserRelationsLog> UserRelationsLogs { get; set; }
 
     public virtual DbSet<UserSkill> UserSkills { get; set; }
 
-    public virtual DbSet<UserSkillLog> UserSkillLogs { get; set; }
-
     public virtual DbSet<UsersLocation> UsersLocations { get; set; }
 
-    public virtual DbSet<UsersLocationsLog> UsersLocationsLogs { get; set; }
-
-    public virtual DbSet<UsersLog> UsersLogs { get; set; }
-
     public virtual DbSet<UsersSatisfaction> UsersSatisfactions { get; set; }
-
-    public virtual DbSet<UsersSatisfactionsLog> UsersSatisfactionsLogs { get; set; }
-
-    public virtual DbSet<UsersSocialMediaLog> UsersSocialMediaLogs { get; set; }
 
     public virtual DbSet<UsersSocialMedium> UsersSocialMedia { get; set; }
 
@@ -141,6 +97,33 @@ public partial class PersonnelDbv20Context : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<AssetPermission>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_AssetPermission_2");
+
+            entity.ToTable("AssetPermission");
+
+            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+
+            entity.HasOne(d => d.UserPermission).WithMany(p => p.AssetPermissions)
+                .HasForeignKey(d => d.UserPermissionId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ResourcePermission_AssetPermission");
+        });
+
+        modelBuilder.Entity<AssetPermissionType>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_AssetPermissionType_1");
+
+            entity.ToTable("AssetPermissionType");
+
+            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+        });
+
         modelBuilder.Entity<AssetRole>(entity =>
         {
             entity.ToTable("AssetRole");
@@ -155,35 +138,11 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_AssetRole_AssetType");
         });
 
-        modelBuilder.Entity<AssetRoleLog>(entity =>
-        {
-            entity.ToTable("AssetRole_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<AssetType>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK_dnn_RadakaBase_AssetType");
 
             entity.ToTable("AssetType");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DefaultUrlToEdit).HasMaxLength(250);
-            entity.Property(e => e.DefaultUrlToOpen).HasMaxLength(250);
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.KeyName).HasMaxLength(250);
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Name).HasMaxLength(250);
-        });
-
-        modelBuilder.Entity<AssetTypeLog>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_dnn_RadakaBase_AssetType_Log");
-
-            entity.ToTable("AssetType_Log");
 
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DefaultUrlToEdit).HasMaxLength(250);
@@ -213,15 +172,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_Document_Users");
         });
 
-        modelBuilder.Entity<DocumentLog>(entity =>
-        {
-            entity.ToTable("Document_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<DocumentType>(entity =>
         {
             entity.ToTable("DocumentType");
@@ -231,27 +181,20 @@ public partial class PersonnelDbv20Context : DbContext
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
-        modelBuilder.Entity<DocumentTypeLog>(entity =>
+        modelBuilder.Entity<HealthParameter>(entity =>
         {
-            entity.ToTable("DocumentType_Log");
-
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+
+            entity.HasOne(d => d.Organization).WithMany(p => p.HealthParameters)
+                .HasForeignKey(d => d.OrganizationId)
+                .HasConstraintName("FK_HealthParameters_Organization");
         });
 
         modelBuilder.Entity<LocationType>(entity =>
         {
             entity.ToTable("LocationType");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<LocationTypeLog>(entity =>
-        {
-            entity.ToTable("LocationType_Log");
 
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
@@ -311,64 +254,9 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_OrganizationLocations_Organization");
         });
 
-        modelBuilder.Entity<OrganizationLocationsLog>(entity =>
-        {
-            entity.ToTable("OrganizationLocations_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Lang).HasMaxLength(256);
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Lat).HasMaxLength(256);
-        });
-
-        modelBuilder.Entity<OrganizationLog>(entity =>
-        {
-            entity.ToTable("Organization_Log");
-
-            entity.Property(e => e.AttachmenFiletUrl)
-                .HasMaxLength(250)
-                .IsUnicode(false);
-            entity.Property(e => e.Ceoid).HasColumnName("CEOId");
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.EconomicCode)
-                .HasMaxLength(25)
-                .IsUnicode(false);
-            entity.Property(e => e.Email)
-                .HasMaxLength(150)
-                .IsUnicode(false);
-            entity.Property(e => e.EmailImap).HasMaxLength(50);
-            entity.Property(e => e.EmailPassword).HasMaxLength(250);
-            entity.Property(e => e.EmailUserName).HasMaxLength(250);
-            entity.Property(e => e.EmployeeRangeNumber).HasMaxLength(40);
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Link).HasMaxLength(250);
-            entity.Property(e => e.LogoUrl).HasMaxLength(250);
-            entity.Property(e => e.NationalCode).HasMaxLength(25);
-            entity.Property(e => e.PackageExpirationDate).HasColumnType("datetime");
-            entity.Property(e => e.PublicChartLink)
-                .HasMaxLength(30)
-                .IsUnicode(false);
-            entity.Property(e => e.RegisterDate).HasColumnType("datetime");
-            entity.Property(e => e.RegisterNumber).HasMaxLength(15);
-            entity.Property(e => e.Tell)
-                .HasMaxLength(15)
-                .IsUnicode(false);
-        });
-
         modelBuilder.Entity<Package>(entity =>
         {
             entity.ToTable("Package");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<PackageLog>(entity =>
-        {
-            entity.ToTable("Package_Log");
 
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
@@ -387,15 +275,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasForeignKey(d => d.PackageId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PackageRole_Package");
-        });
-
-        modelBuilder.Entity<PackageRoleLog>(entity =>
-        {
-            entity.ToTable("PackageRole_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<PendingUser>(entity =>
@@ -426,15 +305,6 @@ public partial class PersonnelDbv20Context : DbContext
             entity.HasOne(d => d.Parent).WithMany(p => p.InverseParent).HasForeignKey(d => d.ParentId);
         });
 
-        modelBuilder.Entity<PermissionRoleLog>(entity =>
-        {
-            entity.ToTable("PermissionRole_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<Position>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK__Position__3214EC07C7517365");
@@ -453,16 +323,12 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_Position_Organization");
         });
 
-        modelBuilder.Entity<PositionLog>(entity =>
+        modelBuilder.Entity<SchemaVersion>(entity =>
         {
-            entity.ToTable("Position_Log");
+            entity.HasKey(e => e.Id).HasName("PK_SchemaVersions_Id");
 
-            entity.Property(e => e.Color).HasMaxLength(25);
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.IsCollapse).HasColumnName("isCollapse");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Name).HasMaxLength(250);
+            entity.Property(e => e.Applied).HasColumnType("datetime");
+            entity.Property(e => e.ScriptName).HasMaxLength(255);
         });
 
         modelBuilder.Entity<Skill>(entity =>
@@ -474,29 +340,23 @@ public partial class PersonnelDbv20Context : DbContext
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
-        modelBuilder.Entity<SkillLog>(entity =>
-        {
-            entity.ToTable("Skill_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<SocialMediaLog>(entity =>
-        {
-            entity.ToTable("SocialMedia_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<SocialMedium>(entity =>
         {
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+        });
+
+        modelBuilder.Entity<TestDbUp>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_Provinces");
+
+            entity.ToTable("TestDbUp");
+
+            entity.Property(e => e.Code).HasMaxLength(2);
+            entity.Property(e => e.ColNo2)
+                .HasMaxLength(100)
+                .HasColumnName("colNo2");
         });
 
         modelBuilder.Entity<Token>(entity =>
@@ -521,8 +381,6 @@ public partial class PersonnelDbv20Context : DbContext
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
             entity.Property(e => e.Mobile).HasMaxLength(15);
             entity.Property(e => e.NationalCode).HasMaxLength(10);
-            entity.Property(e => e.PasswordExpiration).HasColumnType("datetime");
-            entity.Property(e => e.Tell).HasMaxLength(15);
         });
 
         modelBuilder.Entity<UserAccessLevel>(entity =>
@@ -537,15 +395,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_UserAccessLevels_UserOrganization");
         });
 
-        modelBuilder.Entity<UserAccessLevelsLog>(entity =>
-        {
-            entity.ToTable("UserAccessLevels_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<UserAchivement>(entity =>
         {
             entity.ToTable("UserAchivement");
@@ -558,15 +407,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK__UserAchiv__UserI__6FB49575");
-        });
-
-        modelBuilder.Entity<UserAchivementLog>(entity =>
-        {
-            entity.ToTable("UserAchivement_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<UserContract>(entity =>
@@ -585,17 +425,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK__UserContr__UserI__14E61A24");
         });
 
-        modelBuilder.Entity<UserContractLog>(entity =>
-        {
-            entity.ToTable("UserContract_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.FromDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.ToDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<UserCourse>(entity =>
         {
             entity.ToTable("UserCourse");
@@ -612,15 +441,23 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK__UserCours__UserI__6E2152BE");
         });
 
-        modelBuilder.Entity<UserCourseLog>(entity =>
+        modelBuilder.Entity<UserDependent>(entity =>
         {
-            entity.ToTable("UserCourse_Log");
+            entity.HasKey(e => e.Id).HasName("PK__UserDepe__3214EC07A38A3AF7");
 
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.CreatedOnDate)
+                .HasDefaultValueSql("(getdate())", "DF__UserDepen__Creat__7BB05806")
+                .HasColumnType("datetime");
+            entity.Property(e => e.DateOfBirth).HasMaxLength(50);
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.FromNumber).HasColumnType("decimal(18, 0)");
+            entity.Property(e => e.FirstName).HasMaxLength(150);
+            entity.Property(e => e.Job).HasMaxLength(150);
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.ToNumber).HasColumnType("decimal(18, 0)");
+            entity.Property(e => e.LastName).HasMaxLength(150);
+            entity.Property(e => e.Mobile).HasMaxLength(50);
+            entity.Property(e => e.NationalId)
+                .HasMaxLength(50)
+                .HasColumnName("NationalID");
         });
 
         modelBuilder.Entity<UserDetail>(entity =>
@@ -631,25 +468,25 @@ public partial class PersonnelDbv20Context : DbContext
 
             entity.HasIndex(e => e.UserId, "IX_UserDetail_UserId");
 
+            entity.Property(e => e.CertificateCode).HasMaxLength(15);
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.ESignExpDate)
+                .HasColumnType("datetime")
+                .HasColumnName("E_SignExpDate");
+            entity.Property(e => e.ESignState).HasColumnName("E_SignState");
+            entity.Property(e => e.EmploymentDate).HasColumnType("datetime");
             entity.Property(e => e.IndustryNo).HasMaxLength(100);
+            entity.Property(e => e.IntroducerId).HasMaxLength(256);
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.PostalCode).HasMaxLength(15);
+            entity.Property(e => e.RequestedSalary).HasColumnType("decimal(18, 0)");
+            entity.Property(e => e.Tell).HasMaxLength(15);
 
             entity.HasOne(d => d.User).WithMany(p => p.UserDetails)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_UserDetail_Users1");
-        });
-
-        modelBuilder.Entity<UserDetailLog>(entity =>
-        {
-            entity.ToTable("UserDetail_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.IndustryNo).HasMaxLength(100);
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<UserEducation>(entity =>
@@ -669,71 +506,38 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_UserId_Education");
         });
 
-        modelBuilder.Entity<UserEducationLog>(entity =>
+        modelBuilder.Entity<UserHealthParameter>(entity =>
         {
-            entity.ToTable("UserEducation_Log");
+            entity.HasKey(e => e.Id).HasName("PK_UserHealParameters");
 
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.FromYear).HasColumnType("datetime");
-            entity.Property(e => e.Gpa).HasColumnName("GPA");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.ToYear).HasColumnType("datetime");
-        });
 
-        modelBuilder.Entity<UserHealthRecord>(entity =>
-        {
-            entity.ToTable("UserHealthRecord");
+            entity.HasOne(d => d.HealthParam).WithMany(p => p.UserHealthParameters)
+                .HasForeignKey(d => d.HealthParamId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UserHealParameters_HealthParameters");
 
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Date).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Ecg).HasColumnName("ECG");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.VitaminDlevel).HasColumnName("VitaminDLevel");
-
-            entity.HasOne(d => d.User).WithMany(p => p.UserHealthRecords)
+            entity.HasOne(d => d.User).WithMany(p => p.UserHealthParameters)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__UserHealt__UserI__70FDBF69");
-        });
-
-        modelBuilder.Entity<UserHealthRecordLog>(entity =>
-        {
-            entity
-                .ToTable("UserHealthRecord_Log");
-          //  entity.HasKey(e => e.Id);
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Date).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Ecg).HasColumnName("ECG");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.VitaminDlevel).HasColumnName("VitaminDLevel");
+                .HasConstraintName("FK_UserHealParameters_Users");
         });
 
         modelBuilder.Entity<UserJob>(entity =>
         {
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
+            entity.Property(e => e.Grade).HasMaxLength(50);
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
             entity.Property(e => e.Salary).HasColumnType("decimal(18, 0)");
             entity.Property(e => e.StartDate).HasColumnType("datetime");
 
-            entity.HasOne(d => d.User).WithMany(p => p.UserJobs)
-                .HasForeignKey(d => d.UserId)
+            entity.HasOne(d => d.UserOrganization).WithMany(p => p.UserJobs)
+                .HasForeignKey(d => d.UserOrganizationId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK__UserJobs__UserId__74794A92");
-        });
-
-        modelBuilder.Entity<UserJobsLog>(entity =>
-        {
-            entity.ToTable("UserJobs_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Salary).HasColumnType("decimal(18, 0)");
-            entity.Property(e => e.StartDate).HasColumnType("datetime");
+                .HasConstraintName("FK_UserJobs_UserOrganization");
         });
 
         modelBuilder.Entity<UserOrganization>(entity =>
@@ -760,16 +564,24 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_UserOrganization_Users");
         });
 
-        modelBuilder.Entity<UserOrganizationLog>(entity =>
+        modelBuilder.Entity<UserPermission>(entity =>
         {
-            entity.ToTable("UserOrganization_Log");
+            entity.HasKey(e => e.Id).HasName("PK_AssetPermission");
+
+            entity.ToTable("UserPermission");
 
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.ExpirationDate).HasColumnType("datetime");
-            entity.Property(e => e.ExtraGradeExpiration).HasColumnType("datetime");
-            entity.Property(e => e.InsuranceId).HasMaxLength(20);
+            entity.Property(e => e.ExpireDate).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
+
+            entity.HasOne(d => d.Position).WithMany(p => p.UserPermissions)
+                .HasForeignKey(d => d.PositionId)
+                .HasConstraintName("FK_UserPermission_Position");
+
+            entity.HasOne(d => d.UserOrganization).WithMany(p => p.UserPermissions)
+                .HasForeignKey(d => d.UserOrganizationId)
+                .HasConstraintName("FK_UserPermission_UserOrganization");
         });
 
         modelBuilder.Entity<UserPosition>(entity =>
@@ -791,26 +603,8 @@ public partial class PersonnelDbv20Context : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.UserPositions).HasForeignKey(d => d.UserId);
         });
 
-        modelBuilder.Entity<UserPositionLog>(entity =>
-        {
-            entity.ToTable("UserPosition_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
         modelBuilder.Entity<UserRelation>(entity =>
         {
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<UserRelationsLog>(entity =>
-        {
-            entity.ToTable("UserRelations_Log");
-
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
@@ -835,16 +629,6 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_UserId_User");
         });
 
-        modelBuilder.Entity<UserSkillLog>(entity =>
-        {
-            entity.ToTable("UserSkill_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Level).HasMaxLength(1);
-        });
-
         modelBuilder.Entity<UsersLocation>(entity =>
         {
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
@@ -862,59 +646,21 @@ public partial class PersonnelDbv20Context : DbContext
                 .HasConstraintName("FK_UsersLocations_Users");
         });
 
-        modelBuilder.Entity<UsersLocationsLog>(entity =>
-        {
-            entity.ToTable("UsersLocations_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.PostalCode).HasMaxLength(50);
-        });
-
-        modelBuilder.Entity<UsersLog>(entity =>
-        {
-            entity.ToTable("Users_Log");
-
-            entity.Property(e => e.BirthDate).HasColumnType("datetime");
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Email).HasMaxLength(256);
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.Mobile).HasMaxLength(15);
-            entity.Property(e => e.NationalCode).HasMaxLength(10);
-            entity.Property(e => e.PasswordExpiration).HasColumnType("datetime");
-            entity.Property(e => e.Tell).HasMaxLength(15);
-        });
-
         modelBuilder.Entity<UsersSatisfaction>(entity =>
         {
             entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
             entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
             entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
 
+            entity.HasOne(d => d.Organization).WithMany(p => p.UsersSatisfactions)
+                .HasForeignKey(d => d.OrganizationId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_UsersSatisfactions_Organization");
+
             entity.HasOne(d => d.User).WithMany(p => p.UsersSatisfactions)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_UsersSatisfactions_Users");
-        });
-
-        modelBuilder.Entity<UsersSatisfactionsLog>(entity =>
-        {
-            entity.ToTable("UsersSatisfactions_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
-        });
-
-        modelBuilder.Entity<UsersSocialMediaLog>(entity =>
-        {
-            entity.ToTable("UsersSocialMedia_Log");
-
-            entity.Property(e => e.CreatedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.DeletedOnDate).HasColumnType("datetime");
-            entity.Property(e => e.LastModifiedOnDate).HasColumnType("datetime");
         });
 
         modelBuilder.Entity<UsersSocialMedium>(entity =>

@@ -1,28 +1,27 @@
 using Microsoft.AspNetCore.Mvc;
-using CoreApiResponse;
 using HRBoxLibrary.Helper.Models;
-using Service.Api.Controllers;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Service;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
+using PersonelManagement.Core.Service; 
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class OrganizationController : GenericController<Organization, OrganizationInsertInputVM, BoolResult, OrganizationUpdateInputVM, BoolResult, object, BoolResult, object, OrganizationOuputDTO, OrganizationListFilterVM, OrganizationOuputDTO>
+    public class OrganizationController : BaseController 
     {
         private readonly IOrganizationService _service;
-        public OrganizationController(IOrganizationService service) : base(service)
+        public OrganizationController(IOrganizationService service) 
         {
             _service = service;
         }
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] OrganizationInsertInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Create([FromBody] OrganizationInsertInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
             if (!result.Data)
@@ -31,7 +30,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] OrganizationUpdateInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Update([FromRoute] int id, [FromBody] OrganizationUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
             if (result == null)
@@ -42,7 +41,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
             if (result == null)
@@ -53,7 +52,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Get([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
             if (result == null)
@@ -63,11 +62,20 @@ namespace PersonelManagement.Controllers
 
         [HttpGet]
         [Route("List")]
-        public override async Task<IActionResult> PagedList([FromQuery] OrganizationListFilterVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public  async Task<IActionResult> GetByParam([FromQuery] OrganizationListFilterVM dto)
         {
-            var result = await _service.ListAsync(dto, pageSize, pageIndex, cancellationToken);
+            var result = await _service.GetByParams(dto);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+
+        [HttpDelete, Route("IndexRemove")]
+        public async Task<IActionResult> IndexRemove(CancellationToken cancellationToken)
+        {
+            var result = await _service.IndexRemove();
+            if (!result.Data)
+                return BadRequest(result.Message);
             return Ok(result);
         }
 

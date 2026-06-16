@@ -1,21 +1,17 @@
-using GetWay.Share.Model.Personel.Core.Model.UserSkill.Response;
 using HRBoxLibrary.Helper.Models;
-using HRBoxLibrary.Helper.Utilities;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.SkillModels;
-using Service.Core.Service;
+using Personel.Core.Model;
+
 namespace PersonelManagement.Core.Service
 {
-    public interface IUserSkillService //: IService<UserSkill, CreateUserSkillRequestDto, BoolResult, UpdateUserSkillRequestDto, BoolResult, object, BoolResult, object, PagedListUserSkillResponseDto, PagedListUserSkillRequestDto, PagedListUserSkillResponseDto>
+    public interface IUserSkillService : IElasticSearchService
     {
         public Task<BoolResult> CreateAsync(CreateUserSkillRequestDto dto, CancellationToken cancellationToken);
-        public Task<BoolResult> UpdateAsync(long id, UpdateUserSkillRequestDto dto, CancellationToken cancellationToken);
+        public Task<BoolResult> UpdateAsync(long id, CreateUserSkillRequestDto dto, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long Id, CancellationToken cancellationToken);
-        public Task<PagedListUserSkillResponseDto> GetAsync(long id, CancellationToken cancellationToken);
+        public Task<UserSkillDTO> GetAsync(long id, CancellationToken cancellationToken);
 
-        public Task<PagedResult<UserSkillDTO>> ListAsync(UserSkill_List_Input_Model dto, int? pageSize, int? pageIndex);
-      
+        //public Task<PagedResult<UserSkillDTO>> ListAsync(UserSkillOutPut dto, int? pageSize, int? pageIndex);
+        public Task<ServiceResult<UserSkillDTOList>> GetByParams(UserSkillListFilterVm model);
     }
 }
 

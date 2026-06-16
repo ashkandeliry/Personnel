@@ -1,0 +1,20 @@
+--1404/09/27 23:59:00
+
+DROP FUNCTION IF EXISTS [dbo].[ufn_SelectNo]
+GO
+
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE FUNCTION [dbo].[ufn_SelectNo]()
+RETURNS INT
+AS
+BEGIN
+	DECLARE 
+		@number INT = 1
+
+    
+	RETURN @number;
+END
+GO

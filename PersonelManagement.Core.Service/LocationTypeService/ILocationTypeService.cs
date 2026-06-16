@@ -11,7 +11,7 @@ namespace PersonelManagement.Core.Service
         public Task<BoolResult> CreateAsync(LocationTypeInsertInputVM dto, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<LocationTypeOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
-        public Task<PagedResult<LocationTypeOuputDTO>> ListAsync(LocationTypeListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
+        public Task<PagedResult<LocationTypeOuputDTO>> ListAsync(LocationTypeListFilterVM dto,  CancellationToken cancellationToken);
         public Task<BoolResult> UpdateAsync(long id, LocationTypeUpdateInputVM dto, CancellationToken cancellationToken);
 
     }

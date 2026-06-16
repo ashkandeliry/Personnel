@@ -1,21 +1,24 @@
 using GetWay.Share.Model;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper.Models;
 using Mapster;
 using Microsoft.AspNetCore.Mvc;
+using Personel.Core.Model;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
-using Service.Api.Controllers;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
+using System.Threading;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class PositionController : GenericController<Position, PositionInsertInputVM, BoolResult, PositionUpdateInputVM, BoolResult, object, BoolResult, object, PositionOuputDTO, PositionListFilterVM, PositionOuputDTO>
+    public class PositionController : BaseController
     {
         private readonly IPositionService _service;
-        public PositionController(IPositionService service) : base(service)
+        public PositionController(IPositionService service)
         {
             _service = service;
         }
@@ -23,7 +26,7 @@ namespace PersonelManagement.Controllers
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] PositionInsertInputVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] PositionInsertInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
             if (!result.Data)
@@ -32,7 +35,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] PositionUpdateInputVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update([FromRoute] int id, [FromBody] PositionUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
             if (result == null)
@@ -43,7 +46,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
             if (result == null)
@@ -54,7 +57,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Get([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
             if (result == null)
@@ -64,7 +67,7 @@ namespace PersonelManagement.Controllers
 
         [HttpGet]
         [Route("GetByParams")]
-        public async Task<IActionResult> GetByParams([FromQuery] Position_DTO dto)
+        public async Task<IActionResult> GetByParams([FromQuery] PositionGetByParam_DTO dto)
         {
             var result = await _service.GetByParams(dto);
             if (result.isSuccessful)
@@ -75,6 +78,17 @@ namespace PersonelManagement.Controllers
             }
             return BadRequest(result.errorMessage);
         }
+
+        [HttpPost]
+        [Route("GetUsersByPositionId/{type}")]
+        public async Task<IActionResult> GetUsersByPositionId([FromRoute] PersonnelBySectionSplitor type, CancellationToken cancellationToken)
+        {
+            var result = await _service.GetPersonnelBySection(type, cancellationToken);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+
         [HttpGet]
         [Route("GetParentsByParams")]
         public async Task<IActionResult> GetParentsByParams([FromQuery] PositionParentUtil_Dto dto)
@@ -92,7 +106,7 @@ namespace PersonelManagement.Controllers
         [Route("GetByWithoutParentParams")]
         public async Task<IActionResult> GetByWithoutParentParams([FromQuery] PositionWithoutParent_Dto dto)
         {
-            var result = await _service.GetByWithoutParentParams(dto);
+            var result = await _service.GetPositionsWithoutValidParent(dto);
             if (result.isSuccessful)
             {
                 if (result.data == null)
@@ -129,9 +143,9 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("GetAllLowerByParams")]
-        public async Task<IActionResult> GetAllLowerByParams([FromQuery] PositionAllLower_Dto dto)
+        public async Task<IActionResult> GetPositionAndDescendants([FromQuery] PositionAllLower_Dto dto)
         {
-            var result = await _service.GetAllLowerPositionsByParams(dto);
+            var result = await _service.GetPositionAndDescendants(dto);
             if (result.isSuccessful)
             {
                 if (result.data == null)
@@ -142,9 +156,9 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("GetAllLowerInChartByParams")]
-        public async Task<IActionResult> GetAllLowerInChartByParams([FromQuery] PositionAllLowerInChart_Dto dto)
+        public async Task<IActionResult> GetPositionDescendantsByParentId([FromQuery] PositionAllLowerInChart_Dto dto)
         {
-            var result = await _service.GetAllLowerPositionsInChartParams(dto);
+            var result = await _service.GetPositionDescendantsByParentId(dto);
             if (result.isSuccessful)
             {
                 if (result.data == null)
@@ -155,9 +169,9 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("GetAllLowerByPositionIdParams")]
-        public async Task<IActionResult> GetAllLowerByPositionIdParams([FromQuery] PositionAllLowerById_Dto dto)
+        public async Task<IActionResult> GetDescendantsByPositionId([FromQuery] PositionAllLowerById_Dto dto)
         {
-            var result = await _service.GetAllLowerByPositionIdParams(dto);
+            var result = await _service.GetDescendantsByPositionId(dto);
             if (result.isSuccessful)
             {
                 if (result.data == null)
@@ -169,11 +183,11 @@ namespace PersonelManagement.Controllers
       
         [HttpGet]
         [Route("GetAllLowerInChartByPositionIds")]
-        public async Task<IActionResult> GetAllLowerInChartByPositionIds([FromQuery] PositionAllLowerByIdParam_Dto dto)
+        public async Task<IActionResult> GetDescendantsByPositionIds([FromQuery] PositionAllLowerByIdInputVm dto)
         {
-            var firstParam = dto.firstParam.Adapt<PositionAllLowerParam_Dto>();
-            var secondParam = dto.secondParam.Adapt<PositionAllLowerIds_Dto>();
-            var result = await _service.GetAllLowerInChartByPositionIdsParams(firstParam,secondParam);
+            var firstParam = dto.firstParamDto.Adapt<PositionAllLowerParamDto>();
+            var secondParam = dto.secondParamDto.Adapt<PositionAllLowerIdsDto>();
+            var result = await _service.GetDescendantsByPositionIds(firstParam,secondParam);
             if (result.isSuccessful)
             {
                 if (result.data == null)
@@ -184,7 +198,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("SearchPositionsParentsUtil")]
-        public async Task<IActionResult> SearchPositionsParentsUtil([FromQuery] PositionSearch_Dto dto)
+        public async Task<IActionResult> SearchPositionsParentsUtil([FromQuery] PositionSearchDto dto)
         {
             var result = await _service.SearchPositionsParentsUtil(dto);
             if (result.isSuccessful)
@@ -196,14 +210,6 @@ namespace PersonelManagement.Controllers
             return BadRequest(result.errorMessage);
         }
 
-        //[HttpGet]
-        //[Route("GetDisplayNameOrRoleName")]//TODO
-        //public async Task<IActionResult> GetDisplayNameOrRoleName([FromQuery] string displayName, [FromQuery] int pageIndex, [FromQuery] int pageSize, CancellationToken cancellationToken)
-        //{
-        //    var result = await _service.GetDisplayNameOrRoleName(displayName,pageIndex,pageSize, cancellationToken);
-        //    if (result == null) return NotFound(SystemGeneralMessage.NotFound);
-        //    return Ok(result);
-        //}
     }
 }
 

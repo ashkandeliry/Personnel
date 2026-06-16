@@ -1,6 +1,4 @@
-using GetWay.Core.Model;
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
@@ -11,13 +9,11 @@ using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
-using System.Transactions;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
 
 namespace PersonelManagement.Domain
 {
@@ -28,19 +24,18 @@ namespace PersonelManagement.Domain
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
-        private readonly IPositionLogService _positionLogService;
         private readonly IOrganizationRepository _organizationRepository;
         private readonly IUserOrganizationRepository _userOrganizationRepository;
         private readonly IUserRepository _userRepository;
+        private readonly IUserPositionRepository _userPositionRepository;
         private readonly IUserDetailRepository _userDetailRepository;
         private readonly IUnitOfWork _unitOfWork;
 
-        public PositionService(IPositionRepository PositionRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IPositionLogService positionLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage, IOrganizationRepository organizationRepository, IUserOrganizationRepository userOrganizationRepository, IUserRepository userRepository, IUserDetailRepository userDetailRepository, IUnitOfWork unitOfWork) : base(PositionRepository, mapper)
+        public PositionService(IPositionRepository PositionRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage, IOrganizationRepository organizationRepository, IUserOrganizationRepository userOrganizationRepository, IUserRepository userRepository, IUserDetailRepository userDetailRepository, IUnitOfWork unitOfWork, IUserPositionRepository userPositionRepository) : base(PositionRepository, mapper)
         {
             _positionRepository = PositionRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _positionLogService = positionLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
             _organizationRepository = organizationRepository;
@@ -48,40 +43,42 @@ namespace PersonelManagement.Domain
             _userRepository = userRepository;
             _userDetailRepository = userDetailRepository;
             _unitOfWork = unitOfWork;
+            _userPositionRepository = userPositionRepository;
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetByParams(Position_DTO model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetByParams(PositionGetByParam_DTO model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_List_Input_Model>();
+            var mappingModel = model.Adapt<Position_List_Input_Model>();
             var result = await _positionRepository.GetByParam(mappingModel);
 
             if (result.data == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
                 isSuccessful = result.isSuccessful
             };
+
         }
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetParentsByParams(PositionParentUtil_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetParentsByParams(PositionParentUtil_Dto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_ParentUtil_Input_Model>();
+            var mappingModel = model.Adapt<Position_ParentUtil_Input_Model>();
             var result = await _positionRepository.GetParentUtilByParam(mappingModel);
 
             if (result.data == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -89,19 +86,19 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetByWithoutParentParams(PositionWithoutParent_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetPositionsWithoutValidParent(PositionWithoutParent_Dto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_WithoutParent_Input_Model>();
-            var result = await _positionRepository.GetByWithoutParentParams(mappingModel);
+            var mappingModel = model.Adapt<Position_WithoutParent_Input_Model>();
+            var result = await _positionRepository.GetPositionsWithoutValidParent(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -110,19 +107,19 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetOrganizationDepartmentByParams(PositionDepartment_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetOrganizationDepartmentByParams(PositionDepartment_Dto model)
         {
-            var mappingMode = model.Adapt<Subsidy_Organization_Department_Input_Model>();
+            var mappingMode = model.Adapt<Organization_Department_Input_Model>();
             var result = await _positionRepository.GetOrganizationDepartmentByParams(mappingMode);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -130,19 +127,19 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetAllUperByPositionIdParams(PositionAllUper_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetAllUperByPositionIdParams(PositionAllUper_Dto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_AllUper_Input_Model>();
+            var mappingModel = model.Adapt<Position_AllUper_Input_Model>();
             var result = await _positionRepository.GetAllUperByPositionIdParams(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -150,19 +147,19 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetAllLowerPositionsByParams(PositionAllLower_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetPositionAndDescendants(PositionAllLower_Dto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_AllLower_Input_Model>();
-            var result = await _positionRepository.GetAllLowerPositionsParams(mappingModel);
+            var mappingModel = model.Adapt<Position_AllLower_Input_Model>();
+            var result = await _positionRepository.GetPositionAndDescendants(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -170,19 +167,19 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetAllLowerPositionsInChartParams(PositionAllLowerInChart_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetPositionDescendantsByParentId(PositionAllLowerInChart_Dto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_AllLowerInChart_Input_Model>();
-            var result = await _positionRepository.GetAllLowerPositionsInChartParams(mappingModel);
+            var mappingModel = model.Adapt<Position_AllLowerInChart_Input_Model>();
+            var result = await _positionRepository.GetPositionDescendantsByParentId(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -190,19 +187,19 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetAllLowerByPositionIdParams(PositionAllLowerById_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetDescendantsByPositionId(PositionAllLowerById_Dto model)
         {
-            var mappingParam = model.Adapt<Subsidy_Position_AllLowerByPositionId_Input_Model>();
-            var result = await _positionRepository.GetAllLowerPositionsByPositionIdParams(mappingParam);
+            var mappingParam = model.Adapt<Position_AllLowerByPositionId_Input_Model>();
+            var result = await _positionRepository.GetDescendantsByPositionId(mappingParam);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO
+                data = new Position_List_Output_DTO
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 errorMessage = result.errorMessage,
@@ -210,39 +207,39 @@ namespace PersonelManagement.Domain
             };
         }
 
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> GetAllLowerInChartByPositionIdsParams(PositionAllLowerParam_Dto model, PositionAllLowerIds_Dto idsModel)
+        public async Task<ServiceResult<Position_List_Output_DTO>> GetDescendantsByPositionIds(PositionAllLowerParamDto model, PositionAllLowerIdsDto idsModel)
         {
-            var mappingModelId = idsModel.Adapt<Subsidy_Position_InChartIds_Input_Model>();
-            var mappingModel = model.Adapt<Subsidy_Position_InChart_Input_Model>();
-            var result = await _positionRepository.GetAllLowerPositionsInChartByPositionIdsParams(mappingModel, mappingModelId);
+            var mappingModelId = idsModel.Adapt<Position_InChartIds_Input_Model>();
+            var mappingModel = model.Adapt<Position_InChart_Input_Model>();
+            var result = await _positionRepository.GetDescendantsByPositionIds(mappingModel, mappingModelId);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO()
+                data = new Position_List_Output_DTO()
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage
             };
         }
-        public async Task<ServiceResult<Subsidy_Position_List_Output_DTO>> SearchPositionsParentsUtil(PositionSearch_Dto model)
+        public async Task<ServiceResult<Position_List_Output_DTO>> SearchPositionsParentsUtil(PositionSearchDto model)
         {
-            var mappingModel = model.Adapt<Subsidy_Position_Search_Input_Model>();
+            var mappingModel = model.Adapt<Position_Search_Input_Model>();
             var result = await _positionRepository.SearchPositionsParentsUtil(mappingModel);
 
             if (result == null)
-                return new ServiceResult<Subsidy_Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+                return new ServiceResult<Position_List_Output_DTO> { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
 
-            return new ServiceResult<Subsidy_Position_List_Output_DTO>
+            return new ServiceResult<Position_List_Output_DTO>
             {
-                data = new Subsidy_Position_List_Output_DTO()
+                data = new Position_List_Output_DTO()
                 {
-                    result = result.data.result.Adapt<List<Subsidy_Position_Get_DTO>>(),
+                    result = result.data.result.Adapt<List<Position_Get_DTO>>(),
                     totalCount = result.data.totalCount,
                 },
                 isSuccessful = result.isSuccessful,
@@ -261,12 +258,11 @@ namespace PersonelManagement.Domain
             obj.RecordStatus = (byte)RecordStatus.On;
             obj.Name = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Name);
             obj.JobName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.JobName);
-            obj.Color = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Color);
             await _positionRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
-        public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
+        public async Task<BoolResult> DeleteAsync(int id, CancellationToken cancellationToken)
         {
             var getData = await _positionRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
@@ -275,13 +271,7 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _positionRepository.UpdateAsync(getData, cancellationToken);
-                await _positionLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
-
+            await _positionRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -291,17 +281,31 @@ namespace PersonelManagement.Domain
         }
 
 
-        public async Task<PositionOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
+        public async Task<PositionOuputDTO> GetAsync(int id, CancellationToken cancellationToken)
         {
-            var getData = await _positionRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id });
+            var getData = await _positionRepository.GetByIdAsync(cancellationToken, id);
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.Name, _requestLanguage.Language);
                 if (fiterData != null)
                 {
                     var res = getData.Adapt<PositionOuputDTO>();
+                    res.Personnel = new List<UserInfo_On_PositionOuputDTO>();
                     res.Name = LanguageManager.FilterByLanguage(getData.Name, _requestLanguage.Language).data;
                     res.JobName = LanguageManager.FilterByLanguage(getData.JobName, _requestLanguage.Language).data;
+
+                    var userPotions = await _userPositionRepository.GetByPositionIdAsync(getData.Id, cancellationToken);
+                    if (userPotions.Count > 0)
+                    {
+                        var personnel = await _userRepository.GetByListUserId(userPotions.Select(s => s.UserId).ToList(), cancellationToken);
+                        foreach (var item in personnel)
+                        {
+                            UserInfo_On_PositionOuputDTO prs = new UserInfo_On_PositionOuputDTO();
+                            prs.FirstName = LanguageManager.FilterByLanguage(item.FirstName, _requestLanguage.Language).data;
+                            prs.LastName = LanguageManager.FilterByLanguage(item.LastName, _requestLanguage.Language).data;
+                            res.Personnel.Add(prs);
+                        }
+                    }
 
                     return res;
                 }
@@ -312,28 +316,7 @@ namespace PersonelManagement.Domain
                 return null;
         }
 
-        public async Task<PositionOuputDTO> UserOganizationDepartmentPersonnelAsync(long id, CancellationToken cancellationToken)
-        {
-            var getData = await _positionRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, query => query.Include(o => o.UserPositions).ThenInclude(oi => oi.User));
-            if (getData != null && getData.DeletedOnDate == null)
-            {
-                var res = getData.Adapt<PositionOuputDTO>();
-                foreach (var item in getData.UserPositions)
-                {
-                    res.Personnel.Add(new UserInfo_On_PositionOuputDTO
-                    {
-                        DisplayName = item.User.DisplayName,
-                        FirstName = LanguageManager.FilterByLanguage(item.User.FirstName, _requestLanguage.Language).data,
-                        LastName = LanguageManager.FilterByLanguage(item.User.LastName, _requestLanguage.Language).data,
-                    });
-                }
-                return res;
-            }
-            else
-                return null;
-        }
-
-        public async Task<BoolResult> UpdateAsync(long id, PositionUpdateInputVM dto, CancellationToken cancellationToken)
+        public async Task<BoolResult> UpdateAsync(int id, PositionUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var getData = await _positionRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
@@ -346,8 +329,6 @@ namespace PersonelManagement.Domain
                 getData.Name = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Name, getData.Name);
             if (!string.IsNullOrWhiteSpace(dto.JobName))
                 getData.JobName = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.JobName, getData.JobName);
-            if (!string.IsNullOrWhiteSpace(dto.Color))
-                getData.Color = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Color, getData.Color);
 
             dto.Adapt(getData);
 
@@ -355,16 +336,44 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _positionRepository.UpdateAsync(getData, cancellationToken);
-                await _positionLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _positionRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
-        public async Task<List<Position>> GetDepartments(long positionId, CancellationToken cancellationToken)
+
+        public async Task<List<UsersListDto>> GetPersonnelBySection(PersonnelBySectionSplitor type, CancellationToken cancellationToken)
+        {
+            var positions = await _positionRepository.GetPositionsByOrganizationAndType(_requestInfo.OrganizationId, type, cancellationToken);
+            if (positions == null || !positions.Any())
+                return null;
+            var positionIds = positions.Select(w => w.Id).ToList();
+
+            var userPositions = await _userPositionRepository.GetByPositionIds(positionIds, cancellationToken);
+            if (userPositions == null)
+                return null;
+            if (userPositions.Count == 0)
+                return null;
+            var userIds = userPositions.Select(w => w.UserId).ToList();
+
+            var users = await _userRepository.GetByListUserId(userIds, cancellationToken);
+
+            return users.Select(u =>
+            {
+                var userPosition = userPositions.FirstOrDefault(up => up.UserId == u.UserId);
+                var position = positions.FirstOrDefault(p => p.Id == userPosition?.PositionId);
+
+                return new UsersListDto
+                {
+                    UserId = u.UserId,
+                    DisplayName = LanguageManager.FilterByLanguage(u.FirstName, _requestLanguage.Language).data + " " + LanguageManager.FilterByLanguage(u.LastName, _requestLanguage.Language).data,
+                    JobName = LanguageManager.FilterByLanguage(position.JobName, _requestLanguage.Language).data,
+                };
+            }).ToList();
+
+        }
+
+
+        public async Task<List<Position>> GetDepartments(int positionId, CancellationToken cancellationToken)
         {
             var user = _userRepository.GetById(_requestInfo.UserId);
             if (user == null)
@@ -431,12 +440,61 @@ namespace PersonelManagement.Domain
             List<SmallUserDto> searchResult = new List<SmallUserDto>();
 
             var states = new int[] { (int)UserOrganizationState.Employee, (int)UserOrganizationState.UserEmployee };
-            var users = await _userRepository.SearchUsers(new Core.Model.User.UserDapper.Filter_User_Model { orgId = _requestInfo.OrganizationId, displayOrRoleName = DisplayNameOrRoleName, pageIndex = PageIndex, pageSize = PageSize });
+            var users = await _userRepository.SearchUsers(new Filter_User_Model { orgId = _requestInfo.OrganizationId, displayOrRoleName = DisplayNameOrRoleName, pageIndex = PageIndex, pageSize = PageSize });
 
             //mr Deliry
-           // searchResult = (List<SmallUserDto>)users.data.result.OrderBy(x => x.CurentOrgRoleNames);
+            // searchResult = (List<SmallUserDto>)users.data.result.OrderBy(x => x.CurentOrgRoleNames);
             searchResult = null;
             return searchResult;
+        }
+
+        public async Task<Position_List_Output_DTO> GetByIds(PositionGetByIds_Dto model, CancellationToken cancellationToken)
+        {
+            Position_List_Output_DTO positionList = new Position_List_Output_DTO();
+            positionList.result = new List<Position_Get_DTO>();
+            List<int> positionIds = new List<int>();
+            foreach (var item in model.positionIds)
+            {
+                int positionId = (int)item;
+                positionIds.Add(positionId);
+            }
+            var getData = await _positionRepository.GetByIds(positionIds, cancellationToken);
+            foreach (var item in getData)
+            {
+                if (item != null && item.DeletedOnDate == null)
+                {
+                    var fiterData = LanguageManager.FilterByLanguage(item.Name, _requestLanguage.Language);
+                    if (fiterData != null)
+                    {
+                        var res = item.Adapt<Position_Get_DTO>();
+                        res.Name = LanguageManager.FilterByLanguage(item.Name, _requestLanguage.Language).data;
+                        res.JobName = LanguageManager.FilterByLanguage(item.JobName, _requestLanguage.Language).data;
+                        positionList.result.Add(res);
+                    }
+                }
+            }
+            return positionList;
+        }
+
+        public async Task<PositionOuputDTO> UserOganizationDepartmentPersonnelAsync(long id, CancellationToken cancellationToken)
+        {
+            var getData = await _positionRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, query => query.Include(o => o.UserPositions).ThenInclude(oi => oi.User));
+
+            if (getData != null && getData.DeletedOnDate == null)
+            {
+                var res = getData.Adapt<PositionOuputDTO>();
+                foreach (var item in getData.UserPositions)
+                {
+                    res.Personnel.Add(new UserInfo_On_PositionOuputDTO
+                    {
+                        FirstName = LanguageManager.FilterByLanguage(item.User.FirstName, _requestLanguage.Language).data,
+                        LastName = LanguageManager.FilterByLanguage(item.User.LastName, _requestLanguage.Language).data,
+                    });
+                }
+                return res;
+            }
+            else
+                return null;
         }
     }
 }

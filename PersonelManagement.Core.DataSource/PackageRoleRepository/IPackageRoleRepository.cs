@@ -7,6 +7,7 @@ namespace PersonelManagement.Core.DataSource
 	public interface IPackageRoleRepository : IRepository<PackageRole>
 	{
 		Task<PagedResult<PackageRole>> List(int PageIndex, int Pagesize, CancellationToken cancellationToken);
+		Task<List<PackageRole>> GetByPackageId (long packageId,CancellationToken cancellationToken);
 	}
 }
 

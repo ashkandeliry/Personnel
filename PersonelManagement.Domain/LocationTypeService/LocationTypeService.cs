@@ -1,41 +1,40 @@
-using HRBoxLibrary.Helper.Utilities;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
-using MapsterMapper;
-using PersonelManagement.Core.Service;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using HRBoxLibrary.Helper;
-using GetWay.Share.Model.Enums;
-using MultiLanguage.Helper;
-using System.Transactions;
-using HRBoxLibrary.Helper.Enum;
-using GetWay.Share.Model;
+using HRBoxLibrary.Helper.Utilities;
 using Mapster;
+using MapsterMapper;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Service;
+using Service.Domain;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Domain
 {
     public class LocationTypeService : Service<LocationType, LocationTypeInsertInputVM, BoolResult, LocationTypeUpdateInputVM, BoolResult, object, BoolResult, object, LocationTypeOuputDTO, LocationTypeListFilterVM, LocationTypeOuputDTO>, ILocationTypeService
     {
         private readonly ILocationTypeRepository _LocationTypeRepository;
+        private readonly IUsersLocationRepository _UsersLocationRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly ILocationTypeLogService _locationTypeLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
-        public LocationTypeService(ILocationTypeRepository LocationTypeRepository,
+        public LocationTypeService(ILocationTypeRepository LocationTypeRepository, IUsersLocationRepository UsersLocationRepository,
             IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper,
-            ILocationTypeLogService locationTypeLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(LocationTypeRepository, mapper)
+             IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(LocationTypeRepository, mapper)
         {
+            _UsersLocationRepository = UsersLocationRepository;
             _LocationTypeRepository = LocationTypeRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _locationTypeLogService = locationTypeLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
         }
@@ -52,12 +51,9 @@ namespace PersonelManagement.Domain
                 Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title)
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _LocationTypeRepository.AddEntityAsync(obj, cancellationToken);
-                await _locationTypeLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _LocationTypeRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -66,16 +62,19 @@ namespace PersonelManagement.Domain
             var getData = await _LocationTypeRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _UsersLocationRepository.GetUsersByLocationTypeIdAsync(id, cancellationToken);
+            if (hasDependency.Count > 0 )
+            {
+                throw new Exception("35");
+            }           
+
             getData.DeletedOnDate = DateTime.Now;
             getData.IsDelete = true;
             getData.DeletedByUserId = _requestInfo.UserId;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _LocationTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _locationTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _LocationTypeRepository.UpdateAsync(getData, cancellationToken);
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -86,7 +85,7 @@ namespace PersonelManagement.Domain
             var getData = await _LocationTypeRepository.GetByIdAsync(cancellationToken, id);
             if (getData != null && getData.DeletedOnDate == null)
             {
-                var fiterData = LanguageManager.FilterByLanguage(getData.Title,_requestLanguage.Language);
+                var fiterData = LanguageManager.FilterByLanguage(getData.Title, _requestLanguage.Language);
                 if (fiterData != null)
                 {
                     var res = getData.Adapt<LocationTypeOuputDTO>();
@@ -102,10 +101,11 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<PagedResult<LocationTypeOuputDTO>> ListAsync(LocationTypeListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+
+        public async Task<PagedResult<LocationTypeOuputDTO>> ListAsync(LocationTypeListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _LocationTypeRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -144,12 +144,9 @@ namespace PersonelManagement.Domain
             getData.LastModifiedOnDate = DateTime.Now;
             if (!string.IsNullOrWhiteSpace(dto.Title))
                 getData.Title = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _LocationTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _locationTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _LocationTypeRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

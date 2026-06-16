@@ -1,8 +1,5 @@
-﻿using System.Transactions;
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+﻿using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
 using HRBoxLibrary.Helper.Utilities;
@@ -10,29 +7,28 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
+
 namespace PersonelManagement.Domain
 {
     public class AssetRoleService : Service<AssetRole, AssetRoleInsertInputVM, BoolResult, AssetRoleUpdateInputVM, BoolResult, object, BoolResult, object, AssetRoleOuputDTO, AssetRoleListFilterVM, AssetRoleOuputDTO>, IAssetRoleService
     {
         private readonly IAssetRoleRepository _AssetRoleRepository;
         private readonly IRequestInfo _requestInfo;
-        private readonly IAssetRoleLogService _assetRoleLogService;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestLanguage _requestLanguage;
 
         public AssetRoleService(IAssetRoleRepository AssetRoleRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IAssetRoleLogService assetRoleLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(AssetRoleRepository, mapper)
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(AssetRoleRepository, mapper)
         {
             _AssetRoleRepository = AssetRoleRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _assetRoleLogService = assetRoleLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
         }
@@ -50,12 +46,7 @@ namespace PersonelManagement.Domain
                 IsDelete = false,
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _AssetRoleRepository.AddEntityAsync(obj, cancellationToken);
-                await _assetRoleLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+            var result = await _AssetRoleRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -67,12 +58,7 @@ namespace PersonelManagement.Domain
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _AssetRoleRepository.UpdateAsync(getData, cancellationToken);
-                await _assetRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _AssetRoleRepository.UpdateAsync(getData, cancellationToken);
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -95,7 +81,7 @@ namespace PersonelManagement.Domain
             {
                 //var result = _mapper.Map<AssetRoleOuputDTO>(getData);
                 var result = getData.Adapt<AssetRoleOuputDTO>();
-                result.Type = new AssetType_On_AssetRoleOuputDTO
+                result.Type = new AssetRoleAssetTypeDto
                 {
                     Name = LanguageManager.FilterByLanguage(getData.AssetType.Name, _requestLanguage.Language).data,
                     Id = getData.AssetType.Id
@@ -115,10 +101,10 @@ namespace PersonelManagement.Domain
         /// <param name="language"></param>
         /// <param name="cancellationToken"></param>
         /// <returns></returns>
-        public async Task<PagedResult<AssetRoleOuputDTO>> ListAsync(AssetRoleListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<AssetRoleOuputDTO>> ListAsync(AssetRoleListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto?.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto?.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _AssetRoleRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -137,7 +123,7 @@ namespace PersonelManagement.Domain
                 var data = item.Adapt<AssetRoleOuputDTO>();
 
                 //var data = _mapper.Map<AssetRoleOuputDTO>(item);
-                data.Type = new AssetType_On_AssetRoleOuputDTO
+                data.Type = new AssetRoleAssetTypeDto
                 {
                     Name = LanguageManager.FilterByLanguage(item.AssetType.Name, _requestLanguage.Language).data,
                     Id = item.AssetType.Id
@@ -159,12 +145,7 @@ namespace PersonelManagement.Domain
             getData.RoleId = dto.RoleId;
             getData.AssetId = dto.AssetId;
             getData.AssetTypeId = dto.AssetTypeId;
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _AssetRoleRepository.UpdateAsync(getData, cancellationToken);
-                await _assetRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _AssetRoleRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

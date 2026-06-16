@@ -5,11 +5,11 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class UserOrganization
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public long UserId { get; set; }
 
-    public long? OrganizationId { get; set; }
+    public int? OrganizationId { get; set; }
 
     public DateTime? ExpirationDate { get; set; }
 
@@ -56,4 +56,8 @@ public partial class UserOrganization
     public virtual User User { get; set; } = null!;
 
     public virtual ICollection<UserAccessLevel> UserAccessLevels { get; set; } = new List<UserAccessLevel>();
+
+    public virtual ICollection<UserJob> UserJobs { get; set; } = new List<UserJob>();
+
+    public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();
 }

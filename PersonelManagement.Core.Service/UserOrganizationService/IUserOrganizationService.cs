@@ -1,24 +1,21 @@
-using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
-using HRBoxLibrary.Helper.Utilities;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
-using Service.Core.Service;
-using static PersonelManagement.Core.Model.UserOrganization.UserOrganizationDapper;
-using static PersonelManagement.Core.Model.UserPosition.UserPositionDapper;
+using Personel.Core.Model;
+
 namespace PersonelManagement.Core.Service
 {
-    public interface IUserOrganizationService : IService<UserOrganization, UserOrganizationInsertInputVM, BoolResult, UserOrganizationUpdateInputVM, BoolResult, object, BoolResult, object, UserOrganizationOuputDTO, UserOrganizationListFilterVM, UserOrganizationListOuputDTO>
+    public interface IUserOrganizationService :  IElasticSearchService
     {
         public Task<BoolResult> CreateAsync(UserOrganizationInsertInputVM dto, CancellationToken cancellationToken);
         public Task<BoolResult> UpdateAsync(long id, UserOrganizationUpdateInputVM dto, CancellationToken cancellationToken);
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<UserOrganizationOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
-        public Task<ServiceResult<Subsidy_UserOrganization_List_Output_DTO>> GetByParams(UserOrganization_Dto model);
-        public Task<List<UserOrganizationOuputDTO>> ListByOrganizationIdAndDisplaynameAsync(long OrganizationId, string? name, CancellationToken cancellationToken);
-        public Task<UserOrganizationOuputDTO> GetByUserAndOrganizationId(long userId, long OrganizationId, CancellationToken cancellationToken);
+        public Task<UserOrganizationOuputDTO> GetById_OrganizationAsync(long id, CancellationToken cancellationToken);
+        public Task<ServiceResult<UserOrganizationListDTO>> GetByParams(UserOrganizationListFilterVm model);
+        public Task<List<UserOrganizationOuputDTO>> ListByOrganizationIdAndDisplaynameAsync(int OrganizationId, string? name, CancellationToken cancellationToken);
+        public Task<UserOrganizationOuputDTO> GetByUserAndOrganizationId(long userId, int OrganizationId, CancellationToken cancellationToken);
+        public Task<UserOrganizationOuputDTO> GetByUserOrganizationId(int userOrganizationId, CancellationToken cancellationToken);
         public Task<List<UserOrganizationOuputDTO>> ListByUserIdAsync(long userId, CancellationToken cancellationToken);
-
+        public Task<long?> GetByPersonnelCodeAsync(int code, int organizationId, CancellationToken cancellationToken);
     }
 }
 

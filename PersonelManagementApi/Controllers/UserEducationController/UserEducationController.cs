@@ -1,23 +1,18 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using CoreApiResponse;
-using HRBoxLibrary.Helper.Models;
-using Service.Api.Controllers;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
+using Personel.Core.Model;
 using PersonelManagement.Core.Service;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
-using GetWay.Share.Model.Personel.Core.Model;
-using GetWay.Share.Model.Personel.Core.Model.EducationVM;
+using GetWay.Share.Model.GeneralModels;
+
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class UserEducationController : GenericController<UserEducation, EducationVM, BoolResult, EducationVM, BoolResult, object, BoolResult, object, EducationDto, EducationListVM, EducationDto>
+    public class UserEducationController : BaseController
     {
         private readonly IUserEducationService _service;
-        public UserEducationController(IUserEducationService service) : base(service)
+        public UserEducationController(IUserEducationService service)
         {
             _service = service;
         }
@@ -25,53 +20,39 @@ namespace PersonelManagement.Controllers
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] EducationVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create([FromBody] EducationVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
-            if (!result.Data)
-                return BadRequest(result.Message);
-            return Ok(result);
+            return HandleResult(result);
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] EducationVM dto, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update([FromRoute] int id, [FromBody] EducationVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            if (!result.Data)
-                return BadRequest(result.Message);
-            return Ok(result);
+            return HandleResult(result);
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Delete([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            if (!result.Data)
-                return BadRequest(result.Message);
-            return Ok(result);
+            return HandleResult(result);
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> Get([FromRoute] int id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            return Ok(result);
+            return HandleResult(result);
         }
 
         [HttpGet]
         [Route("List")]
-        public override async Task<IActionResult> PagedList([FromQuery] EducationListVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> GetByParam([FromQuery] EducationListVM dto)
         {
-            var result = await _service.ListAsync(dto, pageSize, pageIndex, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            return Ok(result);
+            var result = await _service.GetByParams(dto);
+            return HandleResult(result);
         }
 
     }

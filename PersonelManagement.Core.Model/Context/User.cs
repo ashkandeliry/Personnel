@@ -15,8 +15,6 @@ public partial class User
 
     public bool IsSuperUser { get; set; }
 
-    public string DisplayName { get; set; } = null!;
-
     public string? NationalCode { get; set; }
 
     public int? Gender { get; set; }
@@ -24,14 +22,6 @@ public partial class User
     public DateTime? BirthDate { get; set; }
 
     public int? PanelStatus { get; set; }
-
-    public string? FatherName { get; set; }
-
-    public int? UserType { get; set; }
-
-    public bool? IsForeign { get; set; }
-
-    public string? Tell { get; set; }
 
     public string? Mobile { get; set; }
 
@@ -44,10 +34,6 @@ public partial class User
     public bool? RequiredChangePassword { get; set; }
 
     public string? Password { get; set; }
-
-    public Guid? PasswordResetToken { get; set; }
-
-    public DateTime? PasswordExpiration { get; set; }
 
     public DateTime CreatedOnDate { get; set; }
 
@@ -65,7 +51,7 @@ public partial class User
 
     public bool IsDelete { get; set; }
 
-    public long? DefaultOrganizationId { get; set; }
+    public int? DefaultOrganizationId { get; set; }
 
     public virtual ICollection<Document> Documents { get; set; } = new List<Document>();
 
@@ -79,9 +65,7 @@ public partial class User
 
     public virtual ICollection<UserEducation> UserEducations { get; set; } = new List<UserEducation>();
 
-    public virtual ICollection<UserHealthRecord> UserHealthRecords { get; set; } = new List<UserHealthRecord>();
-
-    public virtual ICollection<UserJob> UserJobs { get; set; } = new List<UserJob>();
+    public virtual ICollection<UserHealthParameter> UserHealthParameters { get; set; } = new List<UserHealthParameter>();
 
     public virtual ICollection<UserOrganization> UserOrganizations { get; set; } = new List<UserOrganization>();
 

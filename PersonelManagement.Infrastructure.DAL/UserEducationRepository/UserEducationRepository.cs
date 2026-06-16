@@ -1,26 +1,46 @@
-﻿using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Extensions;
-using HRBoxLibrary.Helper.Utilities;
+﻿using GetWay.Share.Model.GeneralModels.CommonModels;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.QueryHelper;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
+using System.Data.Entity;
 
 namespace PersonelManagement.Infrastructure.DAL;
 
 public class UserEducationRepository : Repository<UserEducation>, IUserEducationRepository
 {
-    public UserEducationRepository(PersonnelDbv20Context dbContext, IHttpContextAccessor httpContextAccessor, IConfiguration configuration, IRequestInfo requestInfo) : base(dbContext, requestInfo)
+    private readonly IUnitOfWork _unitOfWork;
+    public UserEducationRepository(PersonnelDbv20Context dbContext, IUnitOfWork unitOfWork, IHttpContextAccessor httpContextAccessor, IConfiguration configuration, IRequestInfo requestInfo) : base(dbContext, requestInfo)
     {
+        _unitOfWork = unitOfWork;
+
     }
 
-    public async Task<PagedResult<UserEducation>> ListAsync(int? page, int? pageSize, long userId, CancellationToken cancellationToken = default)
+    public async Task<List<UserEducation>> GetAllForElasticsAsync(CancellationToken cancellationToken)
     {
-        int TotalCount = 0;
-        TotalCount = await Table.Where(w => w.UserId == userId && !w.IsDelete).Include(i => i.User).CountAsync(cancellationToken);
-        return await Table.Where(w => w.UserId == userId && !w.IsDelete).Include(i => i.User).GetPagedAsync(page ?? 1, pageSize ?? 1, TotalCount, cancellationToken);
+        return await Table.AsNoTracking().Where(w => w.DeletedOnDate == null).ToListAsync(cancellationToken);
+    }
 
+    public async Task<SPResult<EducationDtoList>> GetByParam(EducationListVM model)
+    {
+        var result = await QueryHelper.GetQueryMultipleTwoParamAsync<EducationDto, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserEducationByParams]", model);
+        return new SPResult<EducationDtoList>()
+        {
+            isSuccessful = result.isSuccessful,
+            errorMessage = result.errorMessage,
+            data = new EducationDtoList()
+            {
+                result = result.dataT,
+                totalCount = result.dataG.totalRecords,
+            }
+        };
     }
 }
+
+
+

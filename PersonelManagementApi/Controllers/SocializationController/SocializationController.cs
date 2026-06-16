@@ -1,8 +1,7 @@
-using GetWay.Share.Model;
+using GetWay.Share.Model.GeneralModels;
 using Microsoft.AspNetCore.Mvc;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Service;
-using BaseController = Service.Api.Controllers.BaseController;
+using Personel.Core.Model;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
@@ -10,12 +9,6 @@ namespace PersonelManagement.Controllers
     [ApiController]
     public class SocializationController : BaseController
     {
-        //private readonly IUserContractService _service;
-        //public SocializationController(IUserContractService service) //: base(service)
-        //{
-        //    _service = service;
-        //}
-
 
         [HttpGet]
         [Route("{id}")]
@@ -46,16 +39,14 @@ namespace PersonelManagement.Controllers
                 Detail = new List<SocializationDetaileList>()
             };
             socializationDetaileDTO.Detail.AddRange(det);
-            //var result = await _service.GetAsync(id, cancellationToken);
-            //if (result == null)
-            //    return NotFound(SystemGeneralMessage.NotFound);
+
             return Ok(socializationDetaileDTO);
         }
 
 
         [HttpGet]
         [Route("List")]
-        public async Task<IActionResult> PagedList([FromQuery] SocializationListFilterVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> PagedList([FromQuery] SocializationListFilterVM dto, CancellationToken cancellationToken)
         {
             List<SocializationListDTO> res = new List<SocializationListDTO>();
             res.Add(new SocializationListDTO
@@ -79,9 +70,6 @@ namespace PersonelManagement.Controllers
                Name = "Test3"
             });
 
-            //var result = await _service.ListAsync(dto, pageSize, pageIndex, cancellationToken);
-            //if (result == null)
-            //    return NotFound(SystemGeneralMessage.NotFound);
             return Ok(res);
         }
 

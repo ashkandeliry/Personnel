@@ -9,7 +9,7 @@ public partial class UserAccessLevel
 
     public byte? LevelType { get; set; }
 
-    public long UserOrganizationId { get; set; }
+    public int UserOrganizationId { get; set; }
 
     public DateTime CreatedOnDate { get; set; }
 

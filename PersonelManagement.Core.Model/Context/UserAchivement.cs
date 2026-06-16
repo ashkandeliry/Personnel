@@ -35,5 +35,7 @@ public partial class UserAchivement
 
     public bool IsDelete { get; set; }
 
+    public bool? IsActiveYet { get; set; }
+
     public virtual User User { get; set; } = null!;
 }

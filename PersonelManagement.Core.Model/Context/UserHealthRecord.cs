@@ -65,5 +65,7 @@ public partial class UserHealthRecord
 
     public bool IsDelete { get; set; }
 
+    public bool? DoesItrequireTreatment { get; set; }
+
     public virtual User User { get; set; } = null!;
 }

@@ -1,15 +1,14 @@
-using PersonelManagement.Core.Model.Context;
+using Azure;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Extensions;
+using HRBoxLibrary.Helper.LogManagers;
 using HRBoxLibrary.Helper.PageAble;
 using HRBoxLibrary.Helper.Utilities;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using PersonelManagement.Core.Model.Context;
 using Service.Core.DataSource;
 using System.Linq.Expressions;
-using System.Transactions;
 
 namespace Service.Infrastructure.DAL.Repositories
 {
@@ -46,69 +45,124 @@ namespace Service.Infrastructure.DAL.Repositories
 
         public async Task<TEntity> AddEntityAsync(TEntity entity, CancellationToken cancellationToken, bool saveNow = true)
         {
-            
-            Assert.NotNull(entity, nameof(entity));
-            await Entities.AddAsync(entity, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                Assert.NotNull(entity, nameof(entity));
+                await Entities.AddAsync(entity, cancellationToken).ConfigureAwait(false);
 
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-            return entity;
-
+                return entity;
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
         }
 
 
 
         public virtual async Task AddAsync(TEntity entity, CancellationToken cancellationToken, bool saveNow = true)
         {
+            try
+            {
+                entity = (TEntity)new objectExtentoin(entity, _requestInfo).EntityUpdater(ModifiersActions.Add);
+                Assert.NotNull(entity, nameof(entity));
 
-            entity = (TEntity)new objectExtentoin(entity, _requestInfo).EntityUpdater(ModifiersActions.Add);
-            Assert.NotNull(entity, nameof(entity));
+                await Entities.AddAsync(entity, cancellationToken).ConfigureAwait(false);
 
-            await Entities.AddAsync(entity, cancellationToken).ConfigureAwait(false);
-
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
         }
 
         public virtual async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken, bool saveNow = true)
         {
-            Assert.NotNull(entities, nameof(entities));
-            await Entities.AddRangeAsync(entities, cancellationToken).ConfigureAwait(false);
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                Assert.NotNull(entities, nameof(entities));
+                await Entities.AddRangeAsync(entities, cancellationToken).ConfigureAwait(false);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
         }
 
         public virtual async Task UpdateAsync(TEntity entity, CancellationToken cancellationToken, bool saveNow = true)
         {
-            Assert.NotNull(entity, nameof(entity));
-            Entities.Update(entity);
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                Assert.NotNull(entity, nameof(entity));
+                Entities.Update(entity);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
         }
 
         public virtual async Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken, bool saveNow = true)
         {
-            Assert.NotNull(entities, nameof(entities));
-            Entities.UpdateRange(entities);
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                Assert.NotNull(entities, nameof(entities));
+                Entities.UpdateRange(entities);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
         }
 
         public virtual async Task DeleteAsync(TEntity entity, CancellationToken cancellationToken, bool saveNow = true)
         {
-            Assert.NotNull(entity, nameof(entity));
-            Entities.Remove(entity);
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                Assert.NotNull(entity, nameof(entity));
+                Entities.Remove(entity);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
+
         }
 
         public virtual async Task DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken, bool saveNow = true)
         {
-            Assert.NotNull(entities, nameof(entities));
-            Entities.RemoveRange(entities);
-            if (saveNow)
-                await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                Assert.NotNull(entities, nameof(entities));
+                Entities.RemoveRange(entities);
+                if (saveNow)
+                    await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception e)
+            {
+                await TextFilelogger.LogAsync(e);
+                throw new Exception("error save data . please fix business and try again...");
+            }
+
         }
         #endregion
 
@@ -120,6 +174,7 @@ namespace Service.Infrastructure.DAL.Repositories
 
         public virtual void Add(TEntity entity, bool saveNow = true)
         {
+
             Assert.NotNull(entity, nameof(entity));
             Entities.Add(entity);
             if (saveNow)

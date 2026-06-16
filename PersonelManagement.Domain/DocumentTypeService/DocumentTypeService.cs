@@ -1,41 +1,38 @@
-using HRBoxLibrary.Helper.Utilities;
+using GetWay.Share.Model.GeneralModels;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
+using HRBoxLibrary.Helper.Utilities;
+using Mapster;
 using MapsterMapper;
-using PersonelManagement.Core.Service;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using HRBoxLibrary.Helper;
-using GetWay.Share.Model.Enums;
-using MultiLanguage.Helper;
-using GetWay.Share.Model;
-using System.Transactions;
-using HRBoxLibrary.Helper.Enum;
-using Mapster;
+using PersonelManagement.Core.Service;
+using Service.Domain;
 
 namespace PersonelManagement.Domain
 {
     public class DocumentTypeService : Service<DocumentType, DocumentTypeInsertInputVM, BoolResult, DocumentTypeUpdateInputVM, BoolResult, object, BoolResult, object, DocumentTypeOuputDTO, DocumentTypeListFilterVM, DocumentTypeOuputDTO>, IDocumentTypeService
     {
+        private readonly IDocumentRepository _DocumentRepository;
         private readonly IDocumentTypeRepository _DocumentTypeRepository;
         private readonly IRequestInfo _requestInfo;
-        private readonly IDocumentTypeLogService _documentTypeLogService;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestLanguage _requestLanguage;
 
-        public DocumentTypeService(IDocumentTypeRepository DocumentTypeRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IDocumentTypeLogService documentTypeLogService, IRequestLanguage requestLanguage) : base(DocumentTypeRepository, mapper)
+        public DocumentTypeService(IDocumentTypeRepository DocumentTypeRepository, IDocumentRepository DocumentRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(DocumentTypeRepository, mapper)
         {
+            _DocumentRepository = DocumentRepository;
             _DocumentTypeRepository = DocumentTypeRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _documentTypeLogService = documentTypeLogService;
             _requestLanguage = requestLanguage;
         }
 
@@ -53,13 +50,7 @@ namespace PersonelManagement.Domain
                 Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title)
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _DocumentTypeRepository.AddEntityAsync(obj, cancellationToken);
-                //dto.Id = result.Id;
-                await _documentTypeLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+            var result = await _DocumentTypeRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -68,17 +59,17 @@ namespace PersonelManagement.Domain
             var getData = await _DocumentTypeRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+
+            var hasDependency = await _DocumentRepository.GetByDocumentTypeId(id, cancellationToken);
+            if (hasDependency.Count > 0 )
+            {
+                throw new Exception("35"); 
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.IsDelete = true;
             getData.DeletedByUserId = _requestInfo.UserId;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _DocumentTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _documentTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
-
+            await _DocumentTypeRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -121,10 +112,10 @@ namespace PersonelManagement.Domain
             return null;
         }
 
-        public async Task<PagedResult<DocumentTypeOuputDTO>> ListAsync(DocumentTypeListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<DocumentTypeOuputDTO>> ListAsync(DocumentTypeListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _DocumentTypeRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -164,12 +155,7 @@ namespace PersonelManagement.Domain
             if (!string.IsNullOrWhiteSpace(dto.Title))
                 getData.Title = LanguageManager.DataModifier(HRBoxLibrary.Helper.Enum.ModifiersActions.Update, _requestLanguage.Language, dto.Title, getData.Title);
             getData.Code = dto.Code;
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _DocumentTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _documentTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _DocumentTypeRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
     }

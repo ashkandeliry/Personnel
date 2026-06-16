@@ -5,11 +5,11 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class Position
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
-    public long? ParentId { get; set; }
+    public int? ParentId { get; set; }
 
-    public long? OrganizationId { get; set; }
+    public int? OrganizationId { get; set; }
 
     public long? Type { get; set; }
 
@@ -46,6 +46,8 @@ public partial class Position
     public bool IsDelete { get; set; }
 
     public virtual Organization? Organization { get; set; }
+
+    public virtual ICollection<UserPermission> UserPermissions { get; set; } = new List<UserPermission>();
 
     public virtual ICollection<UserPosition> UserPositions { get; set; } = new List<UserPosition>();
 }

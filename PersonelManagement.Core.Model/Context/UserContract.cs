@@ -35,5 +35,7 @@ public partial class UserContract
 
     public bool IsDelete { get; set; }
 
+    public string? Action { get; set; }
+
     public virtual User User { get; set; } = null!;
 }

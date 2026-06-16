@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.4.33213.308
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11222.16 d18.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "API", "API", "{2A8A6CC6-647B-4B8B-93A1-F56ADFF47050}"
 EndProject
@@ -24,9 +24,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PersonelManagement.Domain",
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "PersonelManagement.Infrastructure.DAL", "PersonelManagement.Infrastructure.DAL\PersonelManagement.Infrastructure.DAL.csproj", "{929F3E2E-416A-4456-BCBD-8984E4C530A3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GetWay.Share.Model", "ShareModels\GetWay.Share.Model\GetWay.Share.Model.csproj", "{68CB0047-91EC-45C0-965F-71B8FD737EC0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GetWay.Share.Model", "sharemodels\GetWay.Share.Model\GetWay.Share.Model.csproj", "{BD7D3A21-51C6-48FC-E7F8-549E5997E975}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "HRBoxLibrary.Helper", "ShareModels\HrBoxHelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj", "{01188A87-AAF3-4D12-90A6-C113994444ED}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HRBoxLibrary.Helper", "sharemodels\hrboxhelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj", "{93F1A2F5-F5C5-C3E9-FF3F-EE25E38E791F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -62,14 +62,14 @@ Global
 		{929F3E2E-416A-4456-BCBD-8984E4C530A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{929F3E2E-416A-4456-BCBD-8984E4C530A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{929F3E2E-416A-4456-BCBD-8984E4C530A3}.Release|Any CPU.Build.0 = Release|Any CPU
-		{68CB0047-91EC-45C0-965F-71B8FD737EC0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{68CB0047-91EC-45C0-965F-71B8FD737EC0}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{68CB0047-91EC-45C0-965F-71B8FD737EC0}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{68CB0047-91EC-45C0-965F-71B8FD737EC0}.Release|Any CPU.Build.0 = Release|Any CPU
-		{01188A87-AAF3-4D12-90A6-C113994444ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{01188A87-AAF3-4D12-90A6-C113994444ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{01188A87-AAF3-4D12-90A6-C113994444ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{01188A87-AAF3-4D12-90A6-C113994444ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD7D3A21-51C6-48FC-E7F8-549E5997E975}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD7D3A21-51C6-48FC-E7F8-549E5997E975}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD7D3A21-51C6-48FC-E7F8-549E5997E975}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD7D3A21-51C6-48FC-E7F8-549E5997E975}.Release|Any CPU.Build.0 = Release|Any CPU
+		{93F1A2F5-F5C5-C3E9-FF3F-EE25E38E791F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{93F1A2F5-F5C5-C3E9-FF3F-EE25E38E791F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{93F1A2F5-F5C5-C3E9-FF3F-EE25E38E791F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{93F1A2F5-F5C5-C3E9-FF3F-EE25E38E791F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

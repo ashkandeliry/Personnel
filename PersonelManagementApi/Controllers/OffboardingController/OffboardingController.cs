@@ -1,8 +1,8 @@
-using GetWay.Share.Model;
 using Microsoft.AspNetCore.Mvc;
 using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Service;
-using BaseController = Service.Api.Controllers.BaseController;
+using GetWay.Share.Model.GeneralModels;
+using Personel.Core.Model;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
@@ -10,12 +10,6 @@ namespace PersonelManagement.Controllers
     [ApiController]
     public class OffboardingController : BaseController
     {
-        //private readonly IUserContractService _service;
-        //public SocializationController(IUserContractService service) //: base(service)
-        //{
-        //    _service = service;
-        //}
-
 
         [HttpGet]
         [Route("{id}")]
@@ -29,7 +23,9 @@ namespace PersonelManagement.Controllers
                 Id = 1,
                 SendDate = DateTime.Now,
                 Time = "12:30",
-                Title = "Item1"
+                Title = "Item1",
+                Issuer = "",
+                Result = ""
             });
             det.Add(new SocializationDetaileList
             {
@@ -38,7 +34,9 @@ namespace PersonelManagement.Controllers
                 Id = 1,
                 SendDate = DateTime.Now,
                 Time = "12:30",
-                Title = "Item2"
+                Title = "Item2",
+                Issuer = "",
+                Result = ""
             });
             SocializationDetaileDTO socializationDetaileDTO = new SocializationDetaileDTO
             {
@@ -46,42 +44,43 @@ namespace PersonelManagement.Controllers
                 Detail = new List<SocializationDetaileList>()
             };
             socializationDetaileDTO.Detail.AddRange(det);
-            //var result = await _service.GetAsync(id, cancellationToken);
-            //if (result == null)
-            //    return NotFound(SystemGeneralMessage.NotFound);
+
             return Ok(socializationDetaileDTO);
         }
 
 
         [HttpGet]
         [Route("List")]
-        public async Task<IActionResult> PagedList([FromQuery] SocializationListFilterVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> PagedList([FromQuery] SocializationListFilterVM dto, CancellationToken cancellationToken)
         {
             List<SocializationListDTO> res = new List<SocializationListDTO>();
             res.Add(new SocializationListDTO
             {
-               Date = DateTime.Now,
-               Id = 1,
-               Name = "Test1"
-            });
-            
-            res.Add(new SocializationListDTO
-            {
-               Date = DateTime.Now,
-               Id = 2,
-               Name = "Test2"
-            });
-            
-            res.Add(new SocializationListDTO
-            {
-               Date = DateTime.Now,
-               Id = 3,
-               Name = "Test3"
+                Date = DateTime.Now,
+                Id = 1,
+                Name = "Test1",
+                Issuer = "",
+                Result = ""
             });
 
-            //var result = await _service.ListAsync(dto, pageSize, pageIndex, cancellationToken);
-            //if (result == null)
-            //    return NotFound(SystemGeneralMessage.NotFound);
+            res.Add(new SocializationListDTO
+            {
+                Date = DateTime.Now,
+                Id = 2,
+                Name = "Test2",
+                Issuer = "",
+                Result = ""
+            });
+
+            res.Add(new SocializationListDTO
+            {
+                Date = DateTime.Now,
+                Id = 3,
+                Name = "Test3",
+                Issuer = "",
+                Result = ""
+            });
+
             return Ok(res);
         }
 

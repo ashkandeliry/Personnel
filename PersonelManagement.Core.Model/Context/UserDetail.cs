@@ -67,5 +67,63 @@ public partial class UserDetail
 
     public string? OtpCode { get; set; }
 
+    public string? Insurancenumber { get; set; }
+
+    public string? BirthCertificateNumber { get; set; }
+
+    public DateTime? EmploymentDate { get; set; }
+
+    public string? EmployeeCode { get; set; }
+
+    public string? Numberofchildren { get; set; }
+
+    public string? Country { get; set; }
+
+    public string? CityOfResidence { get; set; }
+
+    public string? OrganizationalRank { get; set; }
+
+    public int? NationalityId { get; set; }
+
+    public string? Provinceofresidence { get; set; }
+
+    public string? Workgroup { get; set; }
+
+    public string? Address { get; set; }
+
+    public Guid? FileId { get; set; }
+
+    public string? PreviousResume { get; set; }
+
+    public bool? IsApproved { get; set; }
+
+    public bool? IsDarkMode { get; set; }
+
+    public string? FatherName { get; set; }
+
+    public string? Tell { get; set; }
+
+    public bool? IsForeign { get; set; }
+
+    public int? State { get; set; }
+
+    public int? UserType { get; set; }
+
+    public string? PostalCode { get; set; }
+
+    public int? ESignState { get; set; }
+
+    public DateTime? ESignExpDate { get; set; }
+
+    public decimal? RequestedSalary { get; set; }
+
+    public bool? IsHeadOfHouseHold { get; set; }
+
+    public string? CertificateCode { get; set; }
+
+    public int? IntroductionMethode { get; set; }
+
+    public string? IntroducerId { get; set; }
+
     public virtual User User { get; set; } = null!;
 }

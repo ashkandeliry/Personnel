@@ -1,4 +1,5 @@
-using GetWay.Share.Model.Enums;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Settings;
 using HRBoxLibrary.Helper.Utilities;
@@ -6,9 +7,11 @@ using MapsterMapper;
 using Microsoft.Extensions.Options;
 using PersonelManagement.Core.Service;
 using ProjectManagement.Core.Model;
+
+
 namespace PersonelManagement.Domain
 {
-    public class TaskReportService: ITaskReportService //: Service<Skill, CreateSkillRequestDto, BoolResult, UpdateSkillRequestDto, BoolResult, object, BoolResult, object, PagedListSkillResponseDto, PagedListSkillRequestDto, PagedListSkillResponseDto>, ISkillService
+    public class TaskReportService : ITaskReportService 
     {
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
@@ -16,7 +19,7 @@ namespace PersonelManagement.Domain
         private readonly IRequestLanguage _requestLanguage;
 
         public TaskReportService(IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) //: base(service, mapper)
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) 
         {
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
@@ -24,10 +27,10 @@ namespace PersonelManagement.Domain
             _requestLanguage = requestLanguage;
         }
 
-        public async Task<PagedResult<TaskReportOnPersonnelListDTO>> ListAsync(int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<TaskReportOnPersonnelListDTO>> ListAsync(PaginationVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             PagedResult<TaskReportOnPersonnelListDTO> PagedData = new PagedResult<TaskReportOnPersonnelListDTO>
             {

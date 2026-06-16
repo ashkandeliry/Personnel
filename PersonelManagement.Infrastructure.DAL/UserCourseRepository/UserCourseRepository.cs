@@ -1,9 +1,10 @@
-﻿using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Extensions;
-using HRBoxLibrary.Helper.Utilities;
+﻿using GetWay.Share.Model.GeneralModels.CommonModels;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.QueryHelper;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
@@ -12,15 +13,25 @@ namespace PersonelManagement.Infrastructure.DAL;
 
 public class UserCourseRepository : Repository<UserCourse>, IUsersCourseRepository
 {
-    public UserCourseRepository(PersonnelDbv20Context dbContext, IHttpContextAccessor httpContextAccessor, IConfiguration configuration, IRequestInfo requestInfo) : base(dbContext, requestInfo)
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UserCourseRepository(PersonnelDbv20Context dbContext, IHttpContextAccessor httpContextAccessor,
+        IConfiguration configuration, IRequestInfo requestInfo, IUnitOfWork unitOfWork) : base(dbContext, requestInfo)
     {
+        _unitOfWork = unitOfWork;
     }
-
-    public async Task<PagedResult<UserCourse>> ListAsync(int PageIndex, int Pagesize, long UserId, CancellationToken cancellationToken = default)
+    public async Task<SPResult<UsersCourseOuputDTOList>> GetByParam(UsersCourseListFilterVM model)
     {
-        int TotalCount = 0;
-        TotalCount = await Table.Where(w => w.UserId == UserId && w.DeletedOnDate == null).CountAsync(cancellationToken);
-        return await Table.Where(w => w.UserId == UserId && w.DeletedOnDate == null).GetPagedAsync(PageIndex, Pagesize , TotalCount, cancellationToken);
-
+        var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UsersCourseOuputDTO, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserCourseByParams]", model);
+        return new SPResult<UsersCourseOuputDTOList>()
+        {
+            isSuccessful = result.isSuccessful,
+            errorMessage = result.errorMessage,
+            data = new UsersCourseOuputDTOList()
+            {
+                result = result.dataT,
+                totalCount = result.dataG.totalRecords,
+            }
+        };
     }
 }

@@ -5,6 +5,8 @@ using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Microsoft.AspNetCore.Mvc;
 using HRBoxLibrary.Helper.Enum;
+using Personel.Core.Model;
+
 namespace PersonelManagement.Core.Service
 {
     public interface IDocumentTypeService : IService<DocumentType, DocumentTypeInsertInputVM, BoolResult, DocumentTypeUpdateInputVM, BoolResult, object, BoolResult, object, DocumentTypeOuputDTO, DocumentTypeListFilterVM, DocumentTypeOuputDTO>
@@ -14,7 +16,7 @@ namespace PersonelManagement.Core.Service
         public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         public Task<DocumentTypeOuputDTO> GetAsync(long id, CancellationToken cancellationToken);
         public Task<DocumentTypeOuputDTO?> GetByCodeAsync(int code, CancellationToken cancellationToken);
-        public Task<PagedResult<DocumentTypeOuputDTO>> ListAsync(DocumentTypeListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken);
+        public Task<PagedResult<DocumentTypeOuputDTO>> ListAsync(DocumentTypeListFilterVM dto, CancellationToken cancellationToken);
     }
 }
 

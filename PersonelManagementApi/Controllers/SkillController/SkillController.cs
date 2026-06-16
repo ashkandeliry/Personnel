@@ -2,16 +2,18 @@ using GetWay.Share.Model;
 using Microsoft.AspNetCore.Mvc;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Service;
-using Service.Api.Controllers;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class SkillController : BaseController //GenericController<Skill, CreateSkillRequestDto, BoolResult, UpdateSkillRequestDto, BoolResult, object, BoolResult, object, PagedListSkillResponseDto, PagedListSkillRequestDto, PagedListSkillResponseDto>
+    public class SkillController : BaseController 
     {
         private readonly ISkillService _service;
-        public SkillController(ISkillService service) //: base(service)
+        public SkillController(ISkillService service) 
         {
             _service = service;
         }
@@ -57,29 +59,30 @@ namespace PersonelManagement.Controllers
             return Ok(result);
         }
 
-        [HttpGet]
-        [Route("List")]
-        public async Task<IActionResult> PagedList([FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
-        {
-            var result = await _service.ListAsync(pageSize, pageIndex);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            return Ok(result);
-        }
+
         [HttpGet]
         [Route("ListByParentIdAndType")]
-        public async Task<IActionResult> ListByParentIdAndType([FromQuery] int parentId, [FromQuery] byte type, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> ListByParentIdAndType([FromQuery] SkilListFilterVm dto)
         {
-            var result = await _service.ListByParentIdAndType(parentId, type, pageSize, pageIndex);
+            var result = await _service.ListByParentIdAndType(dto);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);
         }
         [HttpGet]
         [Route("RootListByType")]
-        public async Task<IActionResult> RootListByType([FromQuery] byte type, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+        public async Task<IActionResult> RootListByType([FromQuery] SkilListFilterVm dto)
         {
-            var result = await _service.RootListByType(type, pageSize, pageIndex);
+            var result = await _service.RootListByType(dto);
+            if (result == null)
+                return NotFound(SystemGeneralMessage.NotFound);
+            return Ok(result);
+        }
+        [HttpGet]
+        [Route("List")]
+        public async Task<IActionResult> GetByParam([FromQuery] SkilListFilterVm dto)
+        {
+            var result = await _service.GetByParams(dto);
             if (result == null)
                 return NotFound(SystemGeneralMessage.NotFound);
             return Ok(result);

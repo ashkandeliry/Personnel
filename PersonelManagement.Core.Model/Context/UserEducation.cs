@@ -11,7 +11,7 @@ public partial class UserEducation
 
     public string? DegreeLevel { get; set; }
 
-    public string? UniversityType { get; set; }
+    public long? UniversityType { get; set; }
 
     public string? ThesisTitle { get; set; }
 
@@ -19,11 +19,11 @@ public partial class UserEducation
 
     public DateTime ToYear { get; set; }
 
-    public string? Province { get; set; }
+    public long? Province { get; set; }
 
-    public string? EducationalInstitution { get; set; }
+    public long? EducationalInstitution { get; set; }
 
-    public string? FieldOfStudy { get; set; }
+    public long? FieldOfStudy { get; set; }
 
     public string? Gpa { get; set; }
 
@@ -44,6 +44,10 @@ public partial class UserEducation
     public byte RecordStatus { get; set; }
 
     public bool IsDelete { get; set; }
+
+    public bool? IsApproved { get; set; }
+
+    public bool? IsActiveYet { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

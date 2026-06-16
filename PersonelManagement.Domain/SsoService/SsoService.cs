@@ -1,10 +1,7 @@
-﻿using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.Models;
-using GetWay.Share.Model.Notification;
+﻿using GetWay.Share.Model.GeneralModels;
 using GetWay.Share.Model.Personel.Core.Model;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.ApiTools;
-using HRBoxLibrary.Helper.Core.Model;
+using HRBoxLibrary.Helper.Elastics;
 using HRBoxLibrary.Helper.Encryption;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Extensions;
@@ -14,170 +11,290 @@ using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models;
 using PersonelManagement.Core.Service;
-using Service.Core.Model.Settings;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text;
-using static PersonelManagement.Core.Model.UserOrganization.UserOrganizationDapper;
-
 namespace PersonelManagement.Domain
 {
     public class SsoService : ISsoService
     {
-        private readonly ITokenRepository _Repository;
+        private readonly ITokenRepository _tokenRepository;
         private readonly IUserRepository _userRepository;
         private readonly IUserDetailRepository _userDetailRepository;
+        private readonly IUserService _userService;
         private readonly IUserOrganizationRepository _userOrganizationRepository;
         private readonly IOrganizationRepository _organizationRepository;
         private readonly IUserPositionRepository _userPositionRepository;
+        private readonly IPositionRepository _positionRepository;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly CorePagingSettings _pagingSettings;
         private readonly CoreSiteSettings _siteSetting;
         private readonly GetWayServiceSettings _getWayServiceSettings;
-        private readonly DnnServiceSettings _dnnServiceSetting;
-        private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
         private readonly IRequestLanguage _requestLanguage;
+        private readonly IMemoryCache _cache;
+        private readonly IGenericElasticService<User> _elasticSearch;
         public SsoService(IUserOrganizationRepository userOrganizationRepository,
             IHttpContextAccessor httpContextAccessor,
+            IGenericElasticService<User> elasticSearch,
             IOptionsSnapshot<CoreSiteSettings> settings,
-            IUserRepository userRepository, ITokenRepository Repository,
+            IUserRepository userRepository, ITokenRepository tokenRepository,
             IOptionsSnapshot<CorePagingSettings> pagingSettings,
             IOptionsSnapshot<GetWayServiceSettings> getWayServiceSettings,
             IUserDetailRepository userDetailRepository,
-            IOrganizationRepository organizationRepository, IMapper mapper,
+            IOrganizationRepository organizationRepository,
             IRequestInfo requestInfo, IRequestLanguage requestLanguage,
-            IOptionsSnapshot<DnnServiceSettings> dnnservicesett,
-            IUserPositionRepository userPositionRepository)
+            IUserPositionRepository userPositionRepository, IPositionRepository positionRepository, IUserService userService, IMemoryCache cache)
         {
             _userPositionRepository = userPositionRepository;
             _httpContextAccessor = httpContextAccessor;
             _userOrganizationRepository = userOrganizationRepository;
-            _Repository = Repository;
+            _tokenRepository = tokenRepository;
             _siteSetting = settings.Value;
             _userRepository = userRepository;
+            _elasticSearch = elasticSearch;
             _userDetailRepository = userDetailRepository;
             _organizationRepository = organizationRepository;
             _pagingSettings = pagingSettings.Value;
             _getWayServiceSettings = getWayServiceSettings.Value;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
-            _mapper = mapper;
-            _dnnServiceSetting = dnnservicesett.Value;
+            _positionRepository = positionRepository;
+            _userService = userService;
+            _cache = cache;
         }
 
         public async Task<BoolResult> Authorize(CancellationToken cancellationToken)
         {
-            string? token = _httpContextAccessor.HttpContext?.Request.Headers["AccessToken"].FirstOrDefault();
+            var authHeader = _httpContextAccessor.HttpContext?.Request.Headers["Authorization"].ToString();
+
+            var token = authHeader?.Replace("Bearer ", "");
             if (string.IsNullOrWhiteSpace(token))
             {
-                return new BoolResult() { Data = false, Message = "Token Not Found" };
+                return new BoolResult() { Data = false, Message = "142" };//توکن یافت نشد
             }
             var checkToken = await CheckToken(token, cancellationToken);
             if (!checkToken.Data)
             {
                 return new BoolResult() { Data = false, Message = checkToken.Message };
             }
-            return new BoolResult { Data = true, Message = "100" };
+            return new BoolResult { Data = true, Message = "200" };
         }
 
-        public async Task<BoolResult> CheckToken(string Token, CancellationToken cancellationToken)
+
+        public async Task<BoolResult> CheckToken(string token, CancellationToken cancellationToken)
         {
-            var getByToken = await _Repository.ListByToken(Token, cancellationToken);
-            if (getByToken.Count <= 0)
+            var model = new Token_List_Input_Model
             {
-                return new BoolResult() { Data = false, Message = "Token Not Found" };
-            }
-            var lastToken = getByToken.Where(w => w.ExpireDate > DateTime.Now).OrderBy(o => o.IssuDate).FirstOrDefault();
-            if (lastToken == null)
-            {
-                return new BoolResult() { Data = false, Message = "Token Has Expired!" };
-            }
-            return new BoolResult { Data = true, Message = "100" };
+                JWTToken = token
+            };
+            var spResult = await _tokenRepository.GetByParams(model);
+            if (spResult == null || spResult.data == null)
+                return new BoolResult { Data = false, Message = "144" };//پاسخ خالی از سمت پایگاه داده
+            var tokens = spResult.data.result ?? new List<TokenVM>();
+            if (tokens.Count <= 0)
+                return new BoolResult { Data = false, Message = "142" };
+            var now = DateTime.UtcNow;
+            var validToken = tokens
+                .Where(t => t.ExpireDate > now)
+                .OrderByDescending(t => t.IssuDate)
+                .FirstOrDefault();
 
+            if (validToken == null)
+                return new BoolResult { Data = false, Message = "145" };
+
+            return new BoolResult { Data = true, Message = "200" };
         }
+
 
         public async Task<StringResult> GetCaptch(CancellationToken cancellationToken)
         {
             string Cap = StringGenerator.RandomConfirmationCode();
-            return new StringResult { Result = true, Data = Cap, Message = "عملیات با موفقیت انجام شد" };
+            return new StringResult { Result = true, Data = Cap, Message = "200" };
         }
 
 
-        public async Task<GetTokenByUserNameDTO> GetTokenByUserName(GetTokenByUserNameVM model, CancellationToken cancellationToken)
+        public async Task<UserTokenDTO> GetTokenByUserName(GetTokenByUserNameVM model, CancellationToken cancellationToken)
         {
-            string EnccyptionPassword = new Encryptor().Encrypt(model.Password, Hash_.EncryptionHashKey());
-            var getUser = await _userRepository.GetByUserNameAndPassword(model.UserName, EnccyptionPassword, cancellationToken);
-            if (getUser == null)
-                throw new Exception("101");
+            #region lock username by request count in a time period
+            string cacheKey = $"LoginAttempt_{model.UserName}";
 
+            var cacheOptions = new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(TimeSpan.FromMinutes(_siteSetting.UserAccountLockMinuts))
+                .SetSize(1);
+            ;
 
-            var getToken = await ManageTokens(getUser.UserId, null, null, cancellationToken);
-            if (!getToken.Result)
-                throw new Exception(getToken.Message);
-
-            var getOrgs = await GetUserOrganizations(getToken.Data, cancellationToken);
-            getUser.DefaultOrganizationId = -1;
-            await _userRepository.UpdateAsync(getUser, cancellationToken);
-            if (_dnnServiceSetting != null && string.IsNullOrWhiteSpace(_dnnServiceSetting.SetTokenUrl) == false)
+            if (_cache.TryGetValue(cacheKey, out LoginAttemptVM? attempt))
             {
-                var t = await RestService.Post(_dnnServiceSetting.SetTokenUrl, "", new
+                if ((DateTime.UtcNow - attempt.LastAttemptTime).TotalMinutes > _siteSetting.UserAccountLockMinuts)
                 {
+                    attempt = new LoginAttemptVM
+                    {
+                        UserName = model.UserName,
+                        FailedAttempts = 0,
+                        LastAttemptTime = DateTime.UtcNow
+                    };
+                }
+                else
+                {
+                    attempt.FailedAttempts++;
+                    attempt.LastAttemptTime = DateTime.UtcNow;
+                }
 
-                    UserId = getUser.UserId,
-                    Token = getToken.Data,
-                    Key = _dnnServiceSetting.ApiKey,
+                _cache.Set(cacheKey, attempt, cacheOptions);
 
-                }.ToJson(), null);
+                if (attempt.FailedAttempts >= _siteSetting.UserAccountLockAttemptCount)
+                {
+                    throw new Exception("176");//User account is locked due to too many failed login attempts.
+                }
             }
-            GetTokenByUserNameDTO res = new GetTokenByUserNameDTO
+            else
             {
-                Organnizations = getOrgs,
-                Token = getToken.Data
+                var newAttempt = new LoginAttemptVM
+                {
+                    UserName = model.UserName,
+                    FailedAttempts = 0,
+                    LastAttemptTime = DateTime.UtcNow
+                };
+                _cache.Set(cacheKey, newAttempt, cacheOptions);
+            }
+
+            #endregion
+
+
+            #region generate token 
+
+            string encryptPass = new Encryptor().Encrypt(model.Password, Hash_.EncryptionHashKey());
+
+            long userId = 0;
+
+            var es_res = await _elasticSearch.SearchAsync(s => s.ElasticWhere(
+                p => p.Term(
+                    t => t.Field(f => f.Username).Value(model.UserName)
+                    )
+                ,
+                p => p.Term(
+                    t => t.Field(f => f.Password).Value(encryptPass)
+                    )
+                ));
+            if (es_res != null)
+            {
+                if (es_res.Count() > 0)
+                {
+                    userId = es_res.First().UserId;
+                }
+
+            }
+            if (/*es_res.Count() <= 0 ||*/ es_res == null)
+            {
+                var getUser = await _userRepository.GetByUserNameAndPassword(model.UserName, encryptPass, cancellationToken);
+                if (getUser == null)
+                    throw new Exception("177");
+                _cache.Remove(cacheKey);
+                userId = getUser.UserId;
+            }
+
+
+            var userPositions = await _userPositionRepository.GetByUserIdAsync(userId, cancellationToken);
+            var positions = await _positionRepository.GetByIds(userPositions.Select(s => s.PositionId).Distinct().ToList(), cancellationToken);
+            var organizations = await _organizationRepository.GetByIds(positions.Select(s => s.OrganizationId!.Value).Distinct().ToList(), cancellationToken);
+            var user = await _userService.GetAsync(userId, cancellationToken);
+            string prifile = user.Profiles.Count <= 0 ? string.Empty : user.Profiles.First().url;
+            List<UserPositionDtoForSSO> result = new List<UserPositionDtoForSSO>();
+            foreach (var item in userPositions)
+            {
+                int organizationId = positions.Where(w => w.Id == item.PositionId).First().OrganizationId!.Value;
+                var orgName = LanguageManager.FilterByLanguage(organizations.Where(w => w.Id == organizationId).First().Name, _requestLanguage.Language).data;
+                var positionName = LanguageManager.FilterByLanguage(positions.Where(w => w.Id == item.PositionId).First().Name, _requestLanguage.Language).data;
+                UserPositionDtoForSSO res = new UserPositionDtoForSSO
+                {
+                    Profile = prifile,
+                    UserFirstName = user.FirstName,
+                    UserLastName = user.LastName,
+                    UserOrganizationName = orgName,
+                    UserPositionName = positionName,
+                    PositionId = item.PositionId
+                };
+                result.Add(res);
+            }
+            if (result.Count <= 0)
+                throw new Exception("178");//no position or oranization set to user.
+
+            string token = string.Empty;
+            if (userPositions.Count <= 1)
+            {
+                int positionId = userPositions.First().PositionId;
+                int organizationId = positions.Where(w => w.Id == positionId).First().OrganizationId!.Value;
+                var getToken = await ManageTokens(userId, organizationId, positionId, cancellationToken);
+                if (!getToken.Result)
+                    throw new Exception(getToken.Message);
+                token = getToken.Data;
+            }
+            else
+            {
+                var getToken = await ManageTokens(userId, null, null, cancellationToken);
+                if (!getToken.Result)
+                    throw new Exception(getToken.Message);
+                token = getToken.Data;
+            }
+
+            UserTokenDTO output = new UserTokenDTO
+            {
+                Token = token,
+                UserPositions = result
             };
-            return res;
+            return output;
+
+            #endregion
+
         }
 
         public async Task<GetTokenByOrganizationDTO> GetTokenByOrganization(int OrgId, CancellationToken cancellationToken)
         {
-            string? token = _httpContextAccessor.HttpContext?.Request.Headers["AccessToken"].FirstOrDefault();
-            var getTokenData = await _Repository.ListByToken(token, cancellationToken);
-            if (getTokenData.Count <= 0)
-                throw new Exception("114");
-            var getUser = await _userRepository.GetByUserId(_requestInfo.UserId, cancellationToken, o => o.UserOrganizations);
+            string? token = _httpContextAccessor.HttpContext?.GetAccessToken();
+            var model = new Token_List_Input_Model
+            {
+                JWTToken = token
+            };
+            var getTokenData = await _tokenRepository.GetByParams(model);
+            var tokens = getTokenData.data.result ?? new List<TokenVM>();
+            if (tokens.Count <= 0)
+                throw new Exception("142");//توکن یافت نشد
+            var getUser = await _userRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
             if (getUser == null)
-                throw new Exception("115");
+                throw new Exception("167");//کاربر یافت نشد
 
-            if (getUser.UserOrganizations.Count <= 0)
-                throw new Exception("116");
+            var userOrganizations = await _userOrganizationRepository.GetByUserIdAsync(getUser.UserId, cancellationToken);
 
-            if (getUser.UserOrganizations.Any(w => w.OrganizationId == OrgId) == false)
-                throw new Exception("117");
+            if (userOrganizations.Count <= 0)
+                throw new Exception("116");//هیچ سازمانی برای کاربر یافت نشد
+
+            if (userOrganizations.Any(w => w.OrganizationId == OrgId) == false)
+                throw new Exception("117");//کاربر در سازمان مورد نظر عضویت ندارد
 
             var getToken = await ManageTokens(_requestInfo.UserId, OrgId, null, cancellationToken);
             if (!getToken.Result)
                 throw new Exception(getToken.Message);
-            _httpContextAccessor.HttpContext.Response.Headers.Remove("AccessToken");
-            _httpContextAccessor.HttpContext.Response.Headers.Add("AccessToken", getToken.Data);
+            _httpContextAccessor.HttpContext.Response.Headers.Remove("Authorization");
+            _httpContextAccessor.HttpContext.Response.Headers.Add("Authorization", getToken.Data);
             getUser.DefaultOrganizationId = OrgId;
             await _userRepository.UpdateAsync(getUser, cancellationToken);
             List<PositionDtoForSSO> roleDtoForSSOs = new List<PositionDtoForSSO>();
-            var userpos = await _userPositionRepository.GetByUserIdAndOrganizationIdAsync(getUser.UserId, OrgId, cancellationToken, O => O.Position);
+            var userpos = await _userPositionRepository.GetByUserIdAndOrganizationIdAsync(getUser.UserId, OrgId, cancellationToken);
             foreach (var item in userpos)
             {
                 roleDtoForSSOs.Add(new PositionDtoForSSO
                 {
                     PositionId = item.PositionId,
-                    PositionName = LanguageManager.TryGetValueByLanguage(item.Position?.JobName, _requestLanguage.Language)
+                    PositionName = LanguageManager.FilterByLanguage(item.Position?.Name, _requestLanguage.Language).data
                 });
             }
             GetTokenByOrganizationDTO res = new GetTokenByOrganizationDTO
@@ -190,37 +307,41 @@ namespace PersonelManagement.Domain
 
         public async Task<StringResult> GetTokenByUserPosition(int PositionId, CancellationToken cancellationToken)
         {
-            string? token = _httpContextAccessor.HttpContext?.Request.Headers["AccessToken"].FirstOrDefault();
+            string? token = _httpContextAccessor.HttpContext?.GetAccessToken();
             if (token == null)
             {
-                return new StringResult() { Result = false, Message = "Token Not Found" };
+                return new StringResult() { Result = false, Message = "142" };//توکن یافت نشد
             }
-            var getTokenData = await _Repository.ListByToken(token, cancellationToken);
-            if (getTokenData.Count <= 0)
+            var model = new Token_List_Input_Model
             {
-                return new StringResult() { Result = false, Message = "Token Not Found" };
+                JWTToken = token
+            };
+            var getTokenData = await _tokenRepository.GetByParams(model);
+            var tokens = getTokenData.data.result ?? new List<TokenVM>();
+            if (tokens.Count <= 0)
+            {
+                return new StringResult() { Result = false, Message = "142" };//توکن یافت نشد
             }
             if (_requestInfo.OrganizationId <= 0)
             {
-                return new StringResult() { Result = false, Message = "Organization Not Found" };
+                return new StringResult() { Result = false, Message = "146" };//سازمان یافت نشد
             }
             if (_requestInfo.UserId <= 0)
             {
-                return new StringResult() { Result = false, Message = "User Not Found" };
+                return new StringResult() { Result = false, Message = "167" };//کاربر یافت نشد
             }
-            var getUser = await _userRepository.GetByUserId(_requestInfo.UserId, cancellationToken, o => o.UserPositions);
+
+            var getUser = await _userRepository.GetByUserId(_requestInfo.UserId, cancellationToken);
             if (getUser == null)
             {
-                return new StringResult() { Result = false, Message = "User Not Found" };
+                return new StringResult() { Result = false, Message = "167" };//کاربر یافت نشد
             }
-            if (getUser.UserPositions.Count <= 0)
-            {
-                return new StringResult() { Result = false, Message = "Position Not Found" };
-            }
-            var checkOrg = getUser.UserPositions.Where(w => w.PositionId == PositionId);
+
+            var userPositions = await _userPositionRepository.GetByUserIdAsync(getUser.UserId, cancellationToken);
+            var checkOrg = userPositions.Where(w => w.PositionId == PositionId);
             if (checkOrg.Count() <= 0)
             {
-                return new StringResult() { Result = false, Message = "Position Not Found" };
+                return new StringResult() { Result = false, Message = "147" };
             }
             var getToken = await ManageTokens(_requestInfo.UserId, _requestInfo.OrganizationId, PositionId, cancellationToken);
             if (!getToken.Result)
@@ -228,7 +349,7 @@ namespace PersonelManagement.Domain
                 return new StringResult() { Result = false, Message = getToken.Message };
             }
 
-            return new StringResult { Result = true, Data = getToken.Data, Message = "100" };
+            return new StringResult { Result = true, Data = getToken.Data, Message = "200" };
 
         }
 
@@ -236,65 +357,70 @@ namespace PersonelManagement.Domain
         {
             if (_requestInfo.UserId < 0)
             {
-                return new StringResult() { Result = false, Message = "Token Not Correct" };
+                return new StringResult() { Result = false, Message = "153" };//Token Not Correct 
             }
             var getToken = await ManageTokens(_requestInfo.UserId, _requestInfo.OrganizationId, _requestInfo.PositionId, cancellationToken);
             if (!getToken.Result)
             {
-                return new StringResult() { Result = false, Message = "Token Not Correct" };
+                return new StringResult() { Result = false, Message = "153" };//Token Not Correct
             }
 
-            return new StringResult { Result = true, Data = getToken.Data, Message = "100" };
+            return new StringResult { Result = true, Data = getToken.Data, Message = "200" };
         }
 
         public async Task<BoolResult> RemoveToken(CancellationToken cancellationToken)
         {
-            string? token = _httpContextAccessor.HttpContext?.Request.Headers["AccessToken"].FirstOrDefault();
+            string? token = _httpContextAccessor.HttpContext?.GetAccessToken();
             if (string.IsNullOrWhiteSpace(token))
-                return new BoolResult() { Data = false, Message = "Token Not Found" };
-
-            var getByToken = await _Repository.ListByToken(token, cancellationToken);
-            if (getByToken.Count == 0)
+                return new BoolResult() { Data = false, Message = "142" };//توکن یافت نشد
+            var model = new Token_List_Input_Model
             {
-                throw new Exception("103");
+                JWTToken = token
+            };
+            var getTokenData = await _tokenRepository.GetByParams(model);
+            var tokens = getTokenData.data.result ?? new List<TokenVM>();
+            if (tokens.Count == 0)
+            {
+                throw new Exception("142");//توکن یافت نشد
             }
-            await _Repository.DeleteRangeAsync(getByToken, cancellationToken);
-            return new BoolResult { Data = true, Message = "100" };
+            var tokenEntities = tokens.Select(x => new Token
+            {
+                Id = x.Id,
+                UserId = x.UserId,
+                ExpireDate = x.ExpireDate,
+                IssuDate = x.IssuDate,
+                Jwttoken = x.JWTToken,
+                CreatedOnDate = x.CreatedOnDate
+            }).ToList();
+
+            await _tokenRepository.DeleteRangeAsync(tokenEntities, cancellationToken);
+
+            return new BoolResult { Data = true, Message = "200" };
         }
 
-        public async Task<List<OrganizarionForUserOrgsDto>> GetUserOrganizations(string token, CancellationToken cancellationToken)
+        public async Task<List<OrganizarionForUserOrgsDto>> GetUserOrganizations(long userId, CancellationToken cancellationToken)
         {
-            var getTokenData = await _Repository.ListByToken(token, cancellationToken);
-            if (getTokenData == null)
-                throw new Exception("114");
-            var model = new Subsidy_UserOrganization_List_Input_Model()
+            List<OrganizarionForUserOrgsDto> dto = new List<OrganizarionForUserOrgsDto>();
+
+            var userOrg = await _userOrganizationRepository.GetByUserIdAsync(userId, cancellationToken);
+            if (userOrg.Count <= 0)
+                throw new Exception("organization not found for user.");
+
+            foreach (var item in userOrg)
             {
-                userId = getTokenData.First().UserId,
-                pageIndex = 1,
-                pageSize = int.MaxValue,
-            };
-            var result = await _userOrganizationRepository.GetByParam(model);
-
-
-            var listUserOrgs = result.data.result.Adapt<List<UserOrganization>>();// await _userOrganizationRepository.GetByUserId(getTokenData.First().UserId, cancellationToken);
-            List<OrganizarionForUserOrgsDto> organizarionDtos = new List<OrganizarionForUserOrgsDto>();
-
-            foreach (var item in listUserOrgs)
-            {
-                organizarionDtos.Add(new OrganizarionForUserOrgsDto
+                dto.Add(new OrganizarionForUserOrgsDto
                 {
                     Id = item.Organization.Id,
                     Name = LanguageManager.TryGetValueByLanguage(item.Organization.Name, _requestLanguage.Language)
                 });
             }
-            return organizarionDtos;
+            return dto;
         }
+
 
         public async Task<List<PositionDtoForSSO>> GetUserOrganizationPosition(int OrgId, CancellationToken cancellationToken)
         {
-            if (!_httpContextAccessor.HttpContext.Request.Headers.Any(h => h.Key == "AccessToken"))
-                throw new Exception("110");
-            string token = _httpContextAccessor.HttpContext.Request.Headers["AccessToken"].FirstOrDefault();
+            string? token = _httpContextAccessor.HttpContext?.GetAccessToken();
             var getUserClaime = ClaimExtensions.GetClaimeByType(token, ClaimToken.UserId);
             if (string.IsNullOrWhiteSpace(getUserClaime))
                 throw new Exception("118");
@@ -317,26 +443,30 @@ namespace PersonelManagement.Domain
 
         public TokenDetailDto GetTokenDetaile(CancellationToken cancellationToken)
         {
-            string token = _httpContextAccessor.HttpContext.Request.Headers["AccessToken"].FirstOrDefault();
+            var authHeader = _httpContextAccessor.HttpContext?
+    .Request.Headers["Authorization"].ToString();
+
+            var token = authHeader?.Replace("Bearer ", "");
+
             if (string.IsNullOrWhiteSpace(token))
-                throw new Exception("111");
+                throw new Exception("111");//توکن دسترسی یافت نشد یا نامعتبر است
 
             var getUserIdClaime = ClaimExtensions.GetClaimeByType(token, ClaimToken.UserId);
             if (string.IsNullOrWhiteSpace(getUserIdClaime))
-                throw new Exception("118");
+                throw new Exception("118");//شناسه کاربر در توکن یافت نشد
             var getOrgIdClaime = ClaimExtensions.GetClaimeByType(token, ClaimToken.OrganizationId);
-            if (string.IsNullOrWhiteSpace(getOrgIdClaime))
-                throw new Exception("117");
+            //if (string.IsNullOrWhiteSpace(getOrgIdClaime))
+            //    throw new Exception("117");//کاربر در سازمان مورد نظر عضویت ندارد
 
             var getPositionClaime = ClaimExtensions.GetClaimeByType(token, ClaimToken.PositionId);
-            if (string.IsNullOrWhiteSpace(getPositionClaime))
-                throw new Exception("119");
+            //if (string.IsNullOrWhiteSpace(getPositionClaime))
+            //    throw new Exception("119");//شناسه سمت در توکن یافت نشد
 
             return new TokenDetailDto
             {
-                OrganizationId = int.Parse(getOrgIdClaime),
-                PositionId = int.Parse(getPositionClaime),
-                UserId = int.Parse(getUserIdClaime),
+                OrganizationId = string.IsNullOrWhiteSpace(getOrgIdClaime) ? null : int.Parse(getOrgIdClaime),
+                PositionId = string.IsNullOrWhiteSpace(getPositionClaime) ? null : int.Parse(getPositionClaime),
+                UserId = long.Parse(getUserIdClaime),
             };
 
         }
@@ -350,23 +480,27 @@ namespace PersonelManagement.Domain
             }
             if (user == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "167" };//User Not Found
             }
             if (string.IsNullOrWhiteSpace(user.Mobile))
             {
-                return new BoolResult() { Data = false, Message = "Mobile in empty" };
+                return new BoolResult() { Data = false, Message = "154" };//Mobile is empty
             }
-            var userDetail = await _userDetailRepository.GetByUserId(user.UserId, cancellationToken);
+            var userDetail = await _userDetailRepository.GetByUserIdAsync(user.UserId, cancellationToken);
             if (userDetail == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "167" };//User Not Found
             }
             if (string.IsNullOrWhiteSpace(userDetail.OtpCode) == false)
             {
-                var oldotp = userDetail.OtpCode.ToObject<UserOtpCode>();
-                if (oldotp.ExpireTime > DateTime.Now)
+                if (userDetail.OtpCode.StartsWith('{') & userDetail.OtpCode.EndsWith('}'))
                 {
-                    return new BoolResult() { Data = false, Message = $"wait for {(oldotp.ExpireTime - DateTime.Now).TotalSeconds} sec" };
+                    var oldotp = userDetail.OtpCode.ToObject<UserOtpCode>();
+                    if (oldotp.ExpireTime > DateTime.Now)
+                    {
+                        return new BoolResult() { Data = false, Message = $"wait for {(oldotp.ExpireTime - DateTime.Now).TotalSeconds} sec" };
+                    }
+
                 }
             }
             Guid token;
@@ -387,11 +521,14 @@ namespace PersonelManagement.Domain
             {
                 OtpCode = new Random().Next(100000, 999999).ToString(),
                 ExpireTime = DateTime.Now.AddSeconds(_siteSetting.OtpExpireTime),
-                UseCount = 0
+                UseCount = 0,
+                OtpGuid = Guid.NewGuid(),
+
             };
             userDetail.OtpCode = otp.ToJson();
             await _userDetailRepository.UpdateAsync(userDetail, cancellationToken);
-            return new BoolResult() { Data = true, Message = $@"Test Environment Otp:{otp.OtpCode}-AppHash:{sendOTPVM.AppHash}" };
+            //to do deliry
+            return new BoolResult() { Data = true, Message = $@"Test Environment Otp:{otp.OtpCode}-AppHash:{sendOTPVM.AppHash}-OtpGuid:{otp.OtpGuid}" };
             var send = new SendNotificationVM()
             {
                 Email = user.Email ?? "",
@@ -401,7 +538,7 @@ namespace PersonelManagement.Domain
                 Token = token,
                 KeyValues = new Dictionary<string, string>()
                  {
-                    {NotificationKey.DisplayName.ToString(), LanguageManager.TryGetValueByLanguage( user.DisplayName,Language.Persian) },
+                    {NotificationKey.DisplayName.ToString(), "" },
                     { NotificationKey.OtpCode.ToString(), otp.OtpCode},
                  }
             };
@@ -425,21 +562,21 @@ namespace PersonelManagement.Domain
             }
             if (getUser == null)
             {
-                throw new Exception("116");
+                throw new Exception("167");//user not found
             }
-            var userDetail = await _userDetailRepository.GetByUserId(getUser.UserId, cancellationToken);
+            var userDetail = await _userDetailRepository.GetByUserIdAsync(getUser.UserId, cancellationToken);
             if (string.IsNullOrWhiteSpace(userDetail.OtpCode))
             {
-                throw new Exception($"Otp Not Found");
+                throw new Exception($"155");//Otp Not Found
             }
             var oldotp = userDetail.OtpCode.ToObject<UserOtpCode>();
             if (oldotp.ExpireTime < DateTime.Now)
             {
-                throw new Exception($"Otp Has Expired!");
+                throw new Exception($"156");//Otp Has Expired!
             }
             if (loginByOTPVM.OtpCode.Equals(oldotp.OtpCode) == false)
             {
-                throw new Exception($"Otp Not Match");
+                throw new Exception($"157");//Otp Not Match
             }
             userDetail.OtpCode = null;
             await _userDetailRepository.UpdateAsync(userDetail, cancellationToken);
@@ -447,7 +584,7 @@ namespace PersonelManagement.Domain
             if (!getToken.Result)
                 throw new Exception(getToken.Message);
 
-            var getOrgs = await GetUserOrganizations(getToken.Data, cancellationToken);
+            var getOrgs = await GetUserOrganizations(getUser.UserId, cancellationToken);
 
             GetTokenByUserNameDTO res = new GetTokenByUserNameDTO
             {
@@ -461,7 +598,7 @@ namespace PersonelManagement.Domain
         {
             if (loginByOTPVM.NewPassword != loginByOTPVM.NewPasswordRepeat)
             {
-                return new BoolResult() { Data = false, Message = "Error On Password Repeat" };
+                return new BoolResult() { Data = false, Message = "158" };//Error On Password Repeat
             }
             var getUser = await _userRepository.GetByUserName(loginByOTPVM.UsernameOrMobile, cancellationToken);
             if (getUser == null)
@@ -470,32 +607,32 @@ namespace PersonelManagement.Domain
             }
             if (getUser == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "167" };//user not found
             }
-            var userDetail = await _userDetailRepository.GetByUserId(getUser.UserId, cancellationToken);
+            var userDetail = await _userDetailRepository.GetByUserIdAsync(getUser.UserId, cancellationToken);
             if (userDetail == null)
             {
-                return new BoolResult() { Data = false, Message = "User Not Found" };
+                return new BoolResult() { Data = false, Message = "167" };//user not found
             }
             if (string.IsNullOrWhiteSpace(userDetail.OtpCode))
             {
-                return new BoolResult() { Data = false, Message = "Otp Not Found" };
+                return new BoolResult() { Data = false, Message = "155" };//Otp Not Found
             }
             var oldotp = userDetail.OtpCode.ToObject<UserOtpCode>();
             if (oldotp.ExpireTime < DateTime.Now)
             {
-                return new BoolResult() { Data = false, Message = "Guid Has Expired!" };
+                return new BoolResult() { Data = false, Message = "159" };//Guid Has Expired!
             }
             if (loginByOTPVM.GuidCode.Equals(oldotp.OtpGuid) == false)
             {
-                return new BoolResult() { Data = false, Message = "Guid Not Match" };
+                return new BoolResult() { Data = false, Message = "169" };//Guid Not Match
             }
             userDetail.OtpCode = null;
             await _userDetailRepository.UpdateAsync(userDetail, cancellationToken);
             string EnccyptionPassword = new Encryptor().Encrypt(loginByOTPVM.NewPassword, Hash_.EncryptionHashKey());
             getUser.Password = EnccyptionPassword;
             await _userRepository.UpdateAsync(getUser, cancellationToken);
-            return new BoolResult() { Data = true, Message = "Update Password is Success" };
+            return new BoolResult() { Data = true, Message = "170" };//Update Password is Success
         }
         public async Task<GuidResult> CheckOTP(ResetPasswoedCheckOTP loginByOTPVM, CancellationToken cancellationToken)
         {
@@ -506,21 +643,21 @@ namespace PersonelManagement.Domain
             }
             if (getUser == null)
             {
-                return new GuidResult() { Success = false, Message = "User Not Found" };
+                return new GuidResult() { Success = false, Message = "167" };//user not found
             }
-            var userDetail = await _userDetailRepository.GetByUserId(getUser.UserId, cancellationToken);
+            var userDetail = await _userDetailRepository.GetByUserIdAsync(getUser.UserId, cancellationToken);
             if (string.IsNullOrWhiteSpace(userDetail?.OtpCode))
             {
-                return new GuidResult() { Success = false, Message = "Otp Not Found" };
+                return new GuidResult() { Success = false, Message = "155" };//Otp Not Found
             }
             var oldotp = userDetail.OtpCode.ToObject<UserOtpCode>();
             if (oldotp.ExpireTime < DateTime.Now)
             {
-                return new GuidResult() { Success = false, Message = "Otp Has Expire" };
+                return new GuidResult() { Success = false, Message = "156" };//Otp Has Expire
             }
             if (loginByOTPVM.OtpCode.Equals(oldotp.OtpCode) == false)
             {
-                return new GuidResult() { Success = false, Message = "Otp Not Match" };
+                return new GuidResult() { Success = false, Message = "157" }; //Otp Not Match
             }
             var data = new UserOtpCode()
             {
@@ -529,7 +666,7 @@ namespace PersonelManagement.Domain
             };
             userDetail.OtpCode = data.ToJson();
             await _userDetailRepository.UpdateAsync(userDetail, cancellationToken);
-            return new GuidResult() { Success = true, Data = data.OtpGuid, Message = "Otp Is Match" };
+            return new GuidResult() { Success = true, Data = data.OtpGuid, Message = "171" };// Otp Is Match
         }
 
         #region Private
@@ -541,8 +678,13 @@ namespace PersonelManagement.Domain
                 bool RemoveExistingToken = true;
                 string TokenString = string.Empty;
                 var getUser = await _userRepository.GetByUserId(UserId, cancellationToken);
-                var checkActiveToken = await _Repository.ListByUserIdNoPaging(UserId, cancellationToken);
-                if (checkActiveToken.Count <= 0)
+                var model = new Token_List_Input_Model
+                {
+                    UserId = UserId
+                };
+                var getTokenData = await _tokenRepository.GetByParams(model);
+                var tokens = getTokenData.data.result ?? new List<TokenVM>();
+                if (tokens.Count <= 0)
                     RemoveExistingToken = false;
                 else
                     RemoveExistingToken = true;
@@ -551,7 +693,7 @@ namespace PersonelManagement.Domain
 
                 Token _token = new Token
                 {
-                    ExpireDate = DateTime.Now.AddHours(1),
+                    ExpireDate = DateTime.UtcNow.AddHours(8),//change ExpireDate to 8 hours
                     Id = Guid.NewGuid(),
                     IssuDate = DateTime.Now,
                     UserId = getUser.UserId,
@@ -560,11 +702,23 @@ namespace PersonelManagement.Domain
                 };
 
                 if (RemoveExistingToken)
-                    await _Repository.DeleteRangeAsync(checkActiveToken, cancellationToken);
+                {
+                    var tokenEntities = tokens.Select(x => new Token
+                    {
+                        Id = x.Id,
+                        UserId = x.UserId,
+                        ExpireDate = x.ExpireDate,
+                        IssuDate = x.IssuDate,
+                        Jwttoken = x.JWTToken,
+                        CreatedOnDate = x.CreatedOnDate
+                    }).ToList();
 
-                await _Repository.AddAsync(_token, cancellationToken);
+                    await _tokenRepository.DeleteRangeAsync(tokenEntities, cancellationToken);
+                }
 
-                return new StringResult { Result = true, Data = TokenString, Message = "100" };
+                await _tokenRepository.AddAsync(_token, cancellationToken);
+
+                return new StringResult { Result = true, Data = TokenString, Message = "200" };
 
             }
             catch (Exception ex)
@@ -585,9 +739,9 @@ namespace PersonelManagement.Domain
             {
                 Issuer = _siteSetting.Jwt.Issuer,
                 Audience = _siteSetting.Jwt.Issuer,
-                IssuedAt = DateTime.Now,
-                NotBefore = DateTime.Now.AddMinutes(_siteSetting.Jwt.NotBeforeMinutes),
-                Expires = DateTime.Now.AddMinutes(_siteSetting.Jwt.ExpirationMinutes),
+                IssuedAt = DateTime.UtcNow,
+                NotBefore = DateTime.UtcNow.AddMinutes(_siteSetting.Jwt.NotBeforeMinutes),
+                Expires = DateTime.UtcNow.AddMinutes(_siteSetting.Jwt.ExpirationMinutes),
                 SigningCredentials = signingCredentials,
                 Subject = new ClaimsIdentity(claims)
             };
@@ -613,6 +767,117 @@ namespace PersonelManagement.Domain
             };
             return userClaims;
         }
+        #endregion
+
+        #region TokenService
+        public async Task<BoolResult> CreateAsync(TokenInsertInputVM dto, CancellationToken cancellationToken)
+        {
+            var obj = dto.Adapt<Token>();
+            var user = await _userRepository.GetByUserId(dto.UserId, cancellationToken);
+            if (user == null)
+            {
+                throw new Exception("167");//user not found
+
+            }
+            obj.Id = Guid.NewGuid();
+            obj.CreatedByUserId = _requestInfo.UserId;
+            obj.CreatedOnDate = DateTime.Now;
+            obj.RecordStatus = (byte)RecordStatus.On;
+            obj.UserId = dto.UserId;
+            await _tokenRepository.AddEntityAsync(obj, cancellationToken);
+            return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+        }
+
+        public async Task<BoolResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
+        {
+            var getData = await _tokenRepository.GetByIdAsync(cancellationToken, id);
+            if (getData == null || getData.DeletedOnDate != null)
+                return null;
+            getData.DeletedOnDate = DateTime.Now;
+            getData.DeletedByUserId = _requestInfo.UserId;
+            await _tokenRepository.UpdateAsync(getData, cancellationToken);
+            return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+        }
+
+        public async Task<TokenOuputDTO> GetAsync(Guid id, CancellationToken cancellationToken)
+        {
+            var getData = await _tokenRepository.GetByIdAsync(cancellationToken, id);
+            if (getData != null && getData.DeletedOnDate == null)
+            {
+                var res = getData.Adapt<TokenOuputDTO>();
+                //var res = _mapper.Map<TokenOuputDTO>(getData);
+                return res;
+            }
+            else
+                return null;
+        }
+
+        public async Task<PagedResult<TokenDTO>> ListAsync(Token_List_Input_Model dto, int? pageSize, int? pageIndex)
+        {
+            return await GetByParams(dto.UserId, dto.JWTToken, dto.UserOrgId, pageSize, pageIndex);
+        }
+        public async Task<BoolResult> UpdateAsync(Guid id, TokenUpdateInputVM dto, CancellationToken cancellationToken)
+        {
+            var getData = await _tokenRepository.GetByIdAsync(cancellationToken, id);
+            if (getData == null || getData.DeletedOnDate != null)
+                return null;
+            dto.Adapt(getData);
+            getData.Jwttoken = dto.JwtTokenUpdateInputVM;
+            getData.LastModifiedByUserId = _requestInfo.UserId;
+            getData.LastModifiedOnDate = DateTime.Now;
+            await _tokenRepository.UpdateAsync(getData, cancellationToken);
+            return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
+        }
+        private async Task<PagedResult<TokenDTO>> GetByParams(long? userId, string? token, long? userOrgId, int? pageSize, int? pageIndex)
+        {
+            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            Token_List_Input_Model dalMode = new Token_List_Input_Model();
+            dalMode.pageIndex = pageIndex;
+            dalMode.pageSize = PageSize;
+            dalMode.UserId = userId;
+            dalMode.UserOrgId = userOrgId;
+            dalMode.JWTToken = token;
+            var getData = await _tokenRepository.GetByParams(dalMode);
+
+            if (getData.data.totalCount <= 0)
+                return null;
+
+            PagedResult<TokenDTO> result = new PagedResult<TokenDTO>();
+            result.Results = getData.data.result.Adapt<List<TokenDTO>>();
+            result.TotalCount = getData.data.totalCount;
+            result.PageSize = PageSize;
+            result.CurrentPage = PageIndex;
+
+            return result;
+        }
+
+        public async Task<StringResult> GetToken(int positionId, CancellationToken cancellationToken)
+        {
+            TokenDetailDto tokenDetaile = GetTokenDetaile(cancellationToken);
+            var user = await _userService.GetAsync(tokenDetaile.UserId, cancellationToken);
+            var userPosition = await _userPositionRepository.GetByUserIdAsync(user.UserId, cancellationToken);
+            var positionItem = userPosition.Where(w => w.PositionId == positionId).FirstOrDefault();
+            if (positionItem == null)
+                throw new Exception("position is not valid for this user");
+            var position = await _positionRepository.GetByIdAsync(cancellationToken, positionItem.PositionId);
+            if (position == null)
+                throw new Exception("position not found ");
+            if (position.DeletedOnDate != null)
+                throw new Exception("position not found ");
+
+            var organization = await _organizationRepository.GetByIdAsync(cancellationToken, position.OrganizationId);
+            if (organization == null)
+                throw new Exception("organization not found ");
+            if (organization.DeletedOnDate != null)
+                throw new Exception("organization not found ");
+
+            var getToken = await ManageTokens(user.UserId, organization.Id, position.Id, cancellationToken);
+            if (!getToken.Result)
+                throw new Exception("token generation failed");
+            return getToken;
+        }
+
         #endregion
     }
 }

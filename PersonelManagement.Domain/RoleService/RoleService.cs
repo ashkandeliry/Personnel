@@ -1,22 +1,18 @@
 using BaseInfo.Core.Model;
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
-using HRBoxLibrary.Helper.Extensions;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
-using System.Transactions;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
 
 namespace PersonelManagement.Domain
 {
@@ -26,18 +22,16 @@ namespace PersonelManagement.Domain
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IPermissionRoleLogService _permissionRoleLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
         public RoleService(IRoleRepository PermissionRoleRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IPermissionRoleLogService permissionRoleLogService, IRequestLanguage requestLanguage) : base(PermissionRoleRepository, mapper)
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(PermissionRoleRepository, mapper)
         {
             _RoleRepository = PermissionRoleRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _permissionRoleLogService = permissionRoleLogService;
             _requestLanguage = requestLanguage;
         }
 
@@ -53,12 +47,9 @@ namespace PersonelManagement.Domain
             obj.KeyName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.KeyName);
             obj.RoleName = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.RoleName);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _RoleRepository.AddEntityAsync(obj, cancellationToken);
-                await _permissionRoleLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _RoleRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -71,12 +62,7 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _RoleRepository.UpdateAsync(getData, cancellationToken);
-                await _permissionRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _RoleRepository.UpdateAsync(getData, cancellationToken);
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -185,12 +171,9 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _RoleRepository.UpdateAsync(getData, cancellationToken);
-                await _permissionRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _RoleRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

@@ -1,26 +1,20 @@
-using HRBoxLibrary.Helper.Utilities;
-using HRBoxLibrary.Helper.Extensions;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Extensions;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.QueryHelper;
+using HRBoxLibrary.Helper.Utilities;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
-using System.Drawing.Printing;
-using GetWay.Share.Model.Personel.Core.Model.UserSkill.Response;
-using HRBoxLibrary.Helper.QueryHelper;
-using HRBoxLibrary.Helper.Models;
-using PersonelManagement.Core.Model.Models.CommonModels;
-using PersonelManagement.Core.Model.Models.SkillModels;
 
 namespace PersonelManagement.Infrastructure.DAL
 {
     public class UserSkillRepository : Repository<UserSkill>, IUserSkillRepository
     {
         private readonly IUnitOfWork _unitOfWork;
-        public UserSkillRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo) : base(dbContext, requestInfo)
-        {
-        }
         public UserSkillRepository(PersonnelDbv20Context dbContext, IRequestInfo requestInfo, IUnitOfWork unitOfWork) : base(dbContext, requestInfo)
         {
             _unitOfWork = unitOfWork;
@@ -35,22 +29,38 @@ namespace PersonelManagement.Infrastructure.DAL
         {
             return await Table.Where(w => !w.IsDelete && w.UserId == userId && w.SkillId == skillId).Include(i => i.Skill).FirstOrDefaultAsync(cancellationToken);
         }
-
-
-        public async Task<SPResult<UserSkill_List_Model>> GetByParams(UserSkill_List_Input_Dal_Model model)
+        public async Task<List<UserSkill>> GetAllForElasticsAsync(CancellationToken cancellationToken)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserSkillVM, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserSkillsByParams]", model);
-            return new SPResult<UserSkill_List_Model>()
+            return await Table.AsNoTracking().Where(w => w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
+        public async Task<SPResult<UserSkillDTOList>> GetByParams(UserSkillListFilterVm model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserSkillDTO, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserSkillsByParams]", model);
+            return new SPResult<UserSkillDTOList>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new UserSkill_List_Model()
+                data = new UserSkillDTOList()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords
                 }
             };
         }
+        public async Task<List<UserSkill>> GetBySkillId(long skillId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.SkillId == skillId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+        public async Task<List<long>> GetAllActiveIdsAsync(CancellationToken cancellationToken)
+        {
+            return await Table
+                .Where(x => x.DeletedOnDate == null && x.IsDelete == false)
+                .Select(x => x.Id)
+                .ToListAsync(cancellationToken);
+        }
+
+
 
         //TODO move to sp
         /*

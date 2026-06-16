@@ -1,63 +1,60 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
-using GetWay.Share.Model.Personel.Core.Model.UserSkill.Response;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Elastics;
+using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using HRBoxLibrary.Helper.Utilities;
 using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.SkillModels;
 using PersonelManagement.Core.Service;
-using Service.Domain;
-using System.Transactions;
 namespace PersonelManagement.Domain
 {
-    public class UserSkillService : Service<UserSkill, CreateUserSkillRequestDto, BoolResult, UpdateUserSkillRequestDto, BoolResult, object, BoolResult, object, PagedListUserSkillResponseDto, PagedListUserSkillRequestDto, PagedListUserSkillResponseDto>,
-        IUserSkillService
+    public class UserSkillService : IUserSkillService
     {
         private readonly IUserSkillRepository _userSkillRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IUserSkillLogService _LogService;
         private readonly IRequestLanguage _requestLanguage;
         private readonly ISkillService _SkillService;
+        private readonly IDocumentService _DocumentService;
+        private readonly IElasticService _elasticService;
+        private readonly IGenericElasticService<ElasticUserSkill> _elasticSearch;
 
         public UserSkillService(IUserSkillRepository userSkillRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IUserSkillLogService LogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage, ISkillService skillService) : base(userSkillRepository, mapper)
+            IMapper mapper, IGenericElasticService<ElasticUserSkill> elasticSearch,
+        IRequestInfo requestInfo, IRequestLanguage requestLanguage,
+            ISkillService skillService, IDocumentService dcumentService, IElasticService elasticService)
         {
             _userSkillRepository = userSkillRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _LogService = LogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
             _SkillService = skillService;
+            _DocumentService = dcumentService;
+            _elasticSearch = elasticSearch;
+            _elasticService = elasticService;
         }
+
+
 
         public async Task<BoolResult> CreateAsync(CreateUserSkillRequestDto dto, CancellationToken cancellationToken)
         {
-            UserSkill obj = dto.Adapt<UserSkill>();
-            obj.CreatedByUserId = _requestInfo.UserId;
-            obj.CreatedOnDate = DateTime.Now;
-            obj.IsDelete = false;
-            obj.LastModifiedOnDate = DateTime.Now;
-            obj.LastModifiedByUserId = _requestInfo.UserId;
-            obj.RecordStatus = (byte)RecordStatus.On;
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _userSkillRepository.AddEntityAsync(obj, cancellationToken);
-                transaction.Complete();
-            }
+            UserSkill obj = DataMapping(dto, null, DataMappingMode.Create);
+
+            var result = await _userSkillRepository.AddEntityAsync(obj, cancellationToken);
+
+            //await new UserSkillElasticsHelper(_elasticSearch, _requestLanguage, _SkillService, _userSkillRepository).ElasticIndexer(result, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-
         public async Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
         {
             var getData = await _userSkillRepository.GetByIdAsync(cancellationToken, id);
@@ -67,89 +64,158 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _userSkillRepository.UpdateAsync(getData, cancellationToken);
-                await _LogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
-
+            await _userSkillRepository.UpdateAsync(getData, cancellationToken);
+            //await _elasticSearch.DeleteAsync(getData.Id.ToString());
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
-
-   
-        public async Task<PagedListUserSkillResponseDto> GetAsync(long id, CancellationToken cancellationToken)
+        public async Task<UserSkillDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _userSkillRepository.GetByIdWithIncludesAsync(cancellationToken, new object[] { id }, x => x.Skill);
-            if (getData != null && getData.DeletedOnDate == null)
+            var model = new UserSkillListFilterVm
             {
-                var res = getData.Adapt<PagedListUserSkillResponseDto>();
-                res.SkillName = LanguageManager.FilterByLanguage(getData.Skill.Title, _requestLanguage.Language).data;
+                Id = id,
+            };
 
-                return res;
+            var result = await _userSkillRepository.GetByParams(model);
+
+            var item = result?.data.result.FirstOrDefault();
+            if (item == null)
+                return null;
+
+            var res = item.Adapt<UserSkillDTO>();
+            res.Title = LanguageManager
+         .FilterByLanguage(res.Title, _requestLanguage.Language).data;
+
+            res.CategoryTitle = !string.IsNullOrEmpty(res.CategoryTitle)
+                ? LanguageManager.FilterByLanguage(res.CategoryTitle, _requestLanguage.Language).data
+                : null;
+            AttachmentVM Attachment = new AttachmentVM();
+            if (item.FileId != null)
+                Attachment = await _DocumentService.GetFileAsync(item.FileId.Value, CancellationToken.None);
+            res.attachment = Attachment;
+
+            return res;
+        }
+
+        public async Task<ServiceResult<UserSkillDTOList>> GetByParams(UserSkillListFilterVm model)
+        {
+
+            int PageIndex = model?.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = model?.pageSize ?? _pagingSettings.PageSize;
+            model.pageSize = PageSize;
+            model.pageIndex = PageIndex;
+
+
+            //var esRes = await new UserSkillElasticsHelper(_elasticSearch, _requestLanguage, _SkillService, _userSkillRepository).ElasticFilter(model, PageIndex, PageSize);
+
+            //if (esRes.isSuccessful && esRes.Data.Any())
+            //{
+            //    var data = esRes.Data.Adapt<List<UserSkillDTO>>();
+            //    foreach (var item in data)
+            //    {
+            //        item.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language)?.data;
+
+            //        item.CategoryTitle = LanguageManager.FilterByLanguage(item.CategoryTitle, _requestLanguage.Language)?.data;
+
+            //        AttachmentVM Attachment = new AttachmentVM();
+            //        if (item.FileId != null)
+            //            Attachment = await _DocumentService.GetFileAsync(item.FileId.Value, CancellationToken.None);
+            //        item.attachment = new AttachmentVM();
+            //        item.attachment = Attachment;
+            //    }
+            //    return new ServiceResult<UserSkillDTOList>
+            //    {
+            //        isSuccessful = true,
+            //        data = new UserSkillDTOList
+            //        {
+            //            result = data,
+            //            totalCount = esRes.TotalCount
+            //        }
+            //    };
+            //}
+
+            model.UserId = _requestInfo.UserId;
+            var result = await _userSkillRepository.GetByParams(model);
+            if (result == null)
+                return new ServiceResult<UserSkillDTOList>() { isSuccessful = result.isSuccessful, errorMessage = result.errorMessage };
+
+            foreach (var item in result.data.result)
+            {
+                item.Title =
+                    LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language)?.data;
+
+                item.CategoryTitle =
+                    LanguageManager.FilterByLanguage(item.CategoryTitle, _requestLanguage.Language)?.data;
+                AttachmentVM Attachment = new AttachmentVM();
+                if (item.FileId != null)
+                    Attachment = await _DocumentService.GetFileAsync(item.FileId.Value, CancellationToken.None);
+                item.attachment = Attachment;
             }
-            else
-                return null;
 
-        }
-        public async Task<PagedResult<UserSkillDTO>> ListAsync(UserSkill_List_Input_Model dto, int? pageSize, int? pageIndex)
-        {
-            return await GetByParams(dto.Type,dto.UserId, pageSize, pageIndex);
-        }
-        private async Task<PagedResult<UserSkillDTO>> GetByParams(byte? type, long? userId, int? pageSize, int? pageIndex)
-        {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
-            UserSkill_List_Input_Dal_Model dalMode = new UserSkill_List_Input_Dal_Model();
-            dalMode.pageIndex = pageIndex;
-            dalMode.pageSize = PageSize;
-            dalMode.UserId = userId;
-            dalMode.Type = type;
-            var getData = await _userSkillRepository.GetByParams(dalMode);
-
-            if (getData.data.totalCount <= 0)
-                return null;
-
-            PagedResult<UserSkillDTO> result = new PagedResult<UserSkillDTO>();
-            result.Results = getData.data.result.Adapt<List<UserSkillDTO>>();
-            result.TotalCount = getData.data.totalCount;
-            result.PageSize = PageSize;
-            result.CurrentPage = PageIndex;
-            foreach (var item in result.Results)
+            return new ServiceResult<UserSkillDTOList>()
             {
-                var fiterData = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language);
-                if (fiterData != null)
+                data = new UserSkillDTOList()
                 {
-                    item.Title = LanguageManager.FilterByLanguage(item.Title, _requestLanguage.Language).data;
-                }
-            }
-            return result;
-        }
+                    result = result.data.result,
 
-        public async Task<BoolResult> UpdateAsync(long id, UpdateUserSkillRequestDto dto, CancellationToken cancellationToken)
+                    totalCount = result.data.totalCount,
+                },
+                isSuccessful = result.isSuccessful,
+                errorMessage = result.errorMessage,
+            };
+        }
+        public async Task<BoolResult> UpdateAsync(long id, CreateUserSkillRequestDto dto, CancellationToken cancellationToken)
         {
-            var getData = await _userSkillRepository.GetByIdAsync(cancellationToken,id);
+            var getData = await _userSkillRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
 
-            getData.SkillId = dto.SkillId;
-            getData.UserId = dto.UserId;
-            getData.LastModifiedByUserId = _requestInfo.UserId;
-            getData.LastModifiedOnDate = DateTime.Now;
+            getData = DataMapping(dto, getData, DataMappingMode.Update);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _userSkillRepository.UpdateAsync(getData, cancellationToken);
-                await _LogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _userSkillRepository.UpdateAsync(getData, cancellationToken);
+
+            //await new UserSkillElasticsHelper(_elasticSearch, _requestLanguage, _SkillService, _userSkillRepository).ElasticIndexer(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
-        //public async Task<List<long?>> GetAllUserSkillAsync(long userId, int type, CancellationToken cancellationToken)
-        //{
-        //   return await _service.GetAllUserSkillAsync(userId, type,cancellationToken);
-        //}
+        public async Task<BoolResult> Reindex(CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
+        }
+        //=> await new UserSkillElasticsHelper(_elasticSearch, _requestLanguage, _SkillService, _userSkillRepository).Reindex(cancellationToken);
+
+        public async Task<BoolResult> IndexRemove()
+        {
+            throw new NotImplementedException();
+        }
+        //=> await new UserSkillElasticsHelper(_elasticSearch, _requestLanguage, _SkillService, _userSkillRepository).IndexRemove();
+
+
+        private UserSkill DataMapping(CreateUserSkillRequestDto model, UserSkill? getData, DataMappingMode dataMappingMode)
+        {
+            if (dataMappingMode == DataMappingMode.Create)
+            {
+                getData = model.Adapt<UserSkill>();
+                getData.CreatedByUserId = _requestInfo.UserId;
+                getData.CreatedOnDate = DateTime.Now;
+                getData.LastModifiedByUserId = null;
+                getData.LastModifiedOnDate = null;
+            }
+            else
+            {
+                model.Adapt(getData);
+                getData.LastModifiedByUserId = _requestInfo.UserId;
+                getData.LastModifiedOnDate = DateTime.Now;
+            }
+
+            return getData;
+        }
+
+
+        public Task<BoolResult> DeleteAllIndicesAsync()
+        {
+            throw new NotImplementedException();
+        }
     }
 }
 

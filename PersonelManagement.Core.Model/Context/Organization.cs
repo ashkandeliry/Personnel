@@ -5,7 +5,7 @@ namespace PersonelManagement.Core.Model.Context;
 
 public partial class Organization
 {
-    public long Id { get; set; }
+    public int Id { get; set; }
 
     public string? Name { get; set; }
 
@@ -89,6 +89,16 @@ public partial class Organization
 
     public bool IsDelete { get; set; }
 
+    public string? BusinessField { get; set; }
+
+    public int? EmployeeCount { get; set; }
+
+    public string? Color { get; set; }
+
+    public Guid? FileId { get; set; }
+
+    public virtual ICollection<HealthParameter> HealthParameters { get; set; } = new List<HealthParameter>();
+
     public virtual ICollection<OrganizationLocation> OrganizationLocations { get; set; } = new List<OrganizationLocation>();
 
     public virtual Package? Package { get; set; }
@@ -96,4 +106,6 @@ public partial class Organization
     public virtual ICollection<Position> Positions { get; set; } = new List<Position>();
 
     public virtual ICollection<UserOrganization> UserOrganizations { get; set; } = new List<UserOrganization>();
+
+    public virtual ICollection<UsersSatisfaction> UsersSatisfactions { get; set; } = new List<UsersSatisfaction>();
 }

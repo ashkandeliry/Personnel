@@ -6,6 +6,7 @@ using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
+//using System.Linq.Dynamic.Core;
 namespace PersonelManagement.Infrastructure.DAL
 {
 	public class PackageRoleRepository : Repository<PackageRole>, IPackageRoleRepository
@@ -19,6 +20,10 @@ namespace PersonelManagement.Infrastructure.DAL
 			TotalCount = await Table.Where(w => !w.IsDelete).Include(i=>i.Package).CountAsync(cancellationToken);
 			return await Table.Where(w => !w.IsDelete).Include(i => i.Package).GetPagedAsync(PageIndex, Pagesize, TotalCount, cancellationToken);
 		}
-	}
+		public async Task<List<PackageRole>> GetByPackageId(long packageId, CancellationToken cancellationToken)
+		{
+			return await Table.Where(w => w.PackageId == packageId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+    }
 }
 

@@ -1,14 +1,17 @@
 ﻿using Dapper;
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
 using Microsoft.EntityFrameworkCore;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
 using Service.Infrastructure.DAL.Repositories;
 using System.Data;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
+
+
 
 namespace PersonelManagement.Infrastructure.DAL
 {
@@ -16,118 +19,132 @@ namespace PersonelManagement.Infrastructure.DAL
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IRequestInfo _requestInfo;
+        private readonly IAssetPermissionRepository _assetPermissionRepository;
 
-        public PositionRepository(PersonnelDbv20Context dbContext, IUnitOfWork unitOfWork, IRequestInfo requestInfo) : base(dbContext, requestInfo)
+        public PositionRepository(PersonnelDbv20Context dbContext, IUnitOfWork unitOfWork, IRequestInfo requestInfo, IAssetPermissionRepository assetPermissionRepository) : base(dbContext, requestInfo)
         {
             _unitOfWork = unitOfWork;
             _requestInfo = requestInfo;
+            _assetPermissionRepository = assetPermissionRepository;
         }
-
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetByParam(Subsidy_Position_List_Input_Model model)
+        public async Task<SPResult<Position_List_Model>> GetAllLowerPositionsByPositionIdParams(Position_AllLowerByPositionId_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetPositionByParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsByPositionIdParams]", model);
+            return new SPResult<Position_List_Model>
             {
                 isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetParentUtilByParam(Subsidy_Position_ParentUtil_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetParentsUtilByParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetByWithoutParentParams(Subsidy_Position_WithoutParent_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetPositionsByWithoutParentParams]", model).ConfigureAwait(false);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetOrganizationDepartmentByParams(Subsidy_Organization_Department_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetOrganizationDepartmentByParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetAllUperByPositionIdParams(Subsidy_Position_AllUper_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllUperPositionByPositionIdParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsParams(Subsidy_Position_AllLower_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsInChartParams(Subsidy_Position_AllLowerInChart_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsInChartParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
-                {
-                    result = result.dataT,
-                    totalCount = result.dataG.totalRecords,
-                }
-            };
-        }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsByPositionIdParams(Subsidy_Position_AllLowerByPositionId_Input_Model model)
-        {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsByPositionIdParams]", model);
-            return new SPResult<Subsidy_Position_List_Model>
-            {
-                isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model
+                data = new Position_List_Model
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords
                 }
             };
         }
-        public async Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsInChartByPositionIdsParams(Subsidy_Position_InChart_Input_Model model, Subsidy_Position_InChartIds_Input_Model idsModel)
+        public async Task<SPResult<Position_List_Model>> GetByParam(Position_List_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetPositionByParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetParentUtilByParam(Position_ParentUtil_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetParentsUtilByParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetPositionsWithoutValidParent(Position_WithoutParent_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetPositionsByWithoutParentParams]", model).ConfigureAwait(false);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetOrganizationDepartmentByParams(Organization_Department_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetOrganizationDepartmentByParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetAllUperByPositionIdParams(Position_AllUper_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllUperPositionByPositionIdParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetPositionAndDescendants(Position_AllLower_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetPositionDescendantsByParentId(Position_AllLowerInChart_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsInChartParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords,
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetDescendantsByPositionId(Position_AllLowerByPositionId_Input_Model model)
+        {
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsByPositionIdParams]", model);
+            return new SPResult<Position_List_Model>
+            {
+                isSuccessful = result.isSuccessful,
+                data = new Position_List_Model
+                {
+                    result = result.dataT,
+                    totalCount = result.dataG.totalRecords
+                }
+            };
+        }
+        public async Task<SPResult<Position_List_Model>> GetDescendantsByPositionIds(Position_InChart_Input_Model model, Position_InChartIds_Input_Model idsModel)
         {
             var table = new DataTable();
             table.Columns.Add("Id", typeof(long));
@@ -143,25 +160,25 @@ namespace PersonelManagement.Infrastructure.DAL
             lastParam.AddDynamicParams(param);
 
 
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsInChartByPositionIdsParams]", lastParam);
-            return new SPResult<Subsidy_Position_List_Model>
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetAllLowerPositionsInChartByPositionIdsParams]", lastParam);
+            return new SPResult<Position_List_Model>
             {
                 isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model()
+                data = new Position_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
                 }
             };
         }
-        public async Task<SPResult<Subsidy_Position_List_Model>> SearchPositionsParentsUtil(Subsidy_Position_Search_Input_Model model)
+        public async Task<SPResult<Position_List_Model>> SearchPositionsParentsUtil(Position_Search_Input_Model model)
         {
-            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Subsidy_Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_SearchPositionsParentsUtil]", model);
+            var result = await QueryHelper.GetQueryMultipleTwoParamAsync<Position_Get_Model, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_SearchPositionsParentsUtil]", model);
 
-            return new SPResult<Subsidy_Position_List_Model>
+            return new SPResult<Position_List_Model>
             {
                 isSuccessful = result.isSuccessful,
-                data = new Subsidy_Position_List_Model()
+                data = new Position_List_Model()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords,
@@ -172,7 +189,7 @@ namespace PersonelManagement.Infrastructure.DAL
         {
             return await Table.Where(w => !w.IsDelete && w.Type == Type).CountAsync(cancellationToken);
         }
-        public async Task<Position> GetFirstNodeByOrgId(long OrgId, CancellationToken cancellationToken, bool IsDeleted = false)
+        public async Task<Position> GetFirstNodeByOrgId(int OrgId, CancellationToken cancellationToken, bool IsDeleted = false)
         {
             var data = await Table.Where(x => x.ParentId == 0 && x.OrganizationId == OrgId &&
             x.IsDelete == IsDeleted).FirstOrDefaultAsync(cancellationToken);
@@ -181,6 +198,23 @@ namespace PersonelManagement.Infrastructure.DAL
             else
                 return null;
         }
+
+        public async Task<List<Position>> GetByIds(List<int> ids, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => ids.Contains(w.Id) && w.OrganizationId != null && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<Position>> GetByOrganizationId(int organizationId, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.OrganizationId == organizationId && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
+
+        public async Task<List<Position>> GetPositionsByOrganizationAndType(int organizationId, PersonnelBySectionSplitor type, CancellationToken cancellationToken)
+        {
+            return await Table.Where(w => w.OrganizationId == organizationId && w.Type == (int)type && w.DeletedOnDate == null).ToListAsync(cancellationToken);
+        }
+
     }
 }
 

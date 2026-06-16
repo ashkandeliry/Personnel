@@ -7,6 +7,8 @@ namespace PersonelManagement.Core.DataSource
 	public interface IAssetRoleRepository : IRepository<AssetRole>
 	{
 		Task<PagedResult<AssetRole>> List(int PageIndex, int Pagesize, CancellationToken cancellationToken);
-	}
+        Task<List<AssetRole>> GetByAssetTypeId(long assetTypeId, CancellationToken cancellationToken);
+
+    }
 }
 

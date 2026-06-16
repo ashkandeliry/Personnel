@@ -1,5 +1,5 @@
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+﻿using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
@@ -9,30 +9,30 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
-using System.Transactions;
+
 namespace PersonelManagement.Domain
 {
     public class SocialMediaService : Service<SocialMedium, SocialMediaInsertInputVM, BoolResult, SocialMediaUpdateInputVM, BoolResult, object, BoolResult, object, SocialMediaOuputDTO, SocialMediaListFilterVM, SocialMediaOuputDTO>, ISocialMediaService
     {
+        private readonly IUsersSocialMediaRepository _UsersSocialMediaRepository;
         private readonly ISocialMediaRepository _PositionRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly ISocialMediaLogService _socialMediaLogService;
         private readonly IRequestLanguage _requestLanguage;
 
-        public SocialMediaService(ISocialMediaRepository SocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, ISocialMediaLogService socialMediaLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(SocialMediaRepository, mapper)
+        public SocialMediaService(ISocialMediaRepository SocialMediaRepository, IUsersSocialMediaRepository UsersSocialMediaRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(SocialMediaRepository, mapper)
         {
             _PositionRepository = SocialMediaRepository;
+            _UsersSocialMediaRepository = UsersSocialMediaRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _socialMediaLogService = socialMediaLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
         }
@@ -46,12 +46,8 @@ namespace PersonelManagement.Domain
             obj.RecordStatus = (byte)RecordStatus.On;
             obj.Title = LanguageManager.DataModifier(ModifiersActions.Add, _requestLanguage.Language, dto.Title);
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _PositionRepository.AddEntityAsync(obj, cancellationToken);
-                await _socialMediaLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+            var result = await _PositionRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -60,16 +56,17 @@ namespace PersonelManagement.Domain
             var getData = await _PositionRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _UsersSocialMediaRepository.GetBySocialMediaId(id, cancellationToken);
+            if (hasDependency.Count > 0)
+            {
+                throw new Exception("35"); //به علت وجود داده وابسته،امکان حذف نیست
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PositionRepository.UpdateAsync(getData, cancellationToken);
-                await _socialMediaLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _PositionRepository.UpdateAsync(getData, cancellationToken);
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -95,10 +92,10 @@ namespace PersonelManagement.Domain
                 return null;
         }
 
-        public async Task<PagedResult<SocialMediaOuputDTO>> ListAsync(SocialMediaListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<SocialMediaOuputDTO>> ListAsync(PaginationVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _PositionRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -148,12 +145,9 @@ namespace PersonelManagement.Domain
 
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PositionRepository.UpdateAsync(getData, cancellationToken);
-                await _socialMediaLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _PositionRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

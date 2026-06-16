@@ -1,21 +1,21 @@
-using HRBoxLibrary.Helper.Utilities;
+
+using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
-using MapsterMapper;
-using PersonelManagement.Core.Service;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using HRBoxLibrary.Helper;
-using GetWay.Share.Model.Enums;
-using HRBoxLibrary.Helper.Enum;
-using MultiLanguage.Helper;
-using System.Transactions;
-using GetWay.Share.Model;
+using HRBoxLibrary.Helper.Utilities;
 using Mapster;
+using MapsterMapper;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Service;
+using Service.Domain;
+using System.Transactions;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Domain
 {
     public class PackageRoleService : Service<PackageRole, PackageRoleInsertInputVM, BoolResult, PackageRoleUpdateInputVM, BoolResult, object, BoolResult, object, PackageRoleOuputDTO, PackageRoleListFilterVM, PackageRoleOuputDTO>, IPackageRoleService
@@ -24,17 +24,15 @@ namespace PersonelManagement.Domain
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IPackageRoleLogService _packageRoleLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
         public PackageRoleService(IPackageRoleRepository PackageRoleRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings, IMapper mapper,
-            IPackageRoleLogService packageRoleLogService, IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(PackageRoleRepository, mapper)
+            IRequestInfo requestInfo, IRequestLanguage requestLanguage) : base(PackageRoleRepository, mapper)
         {
             _PackageRoleRepository = PackageRoleRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
-            _packageRoleLogService = packageRoleLogService;
             _requestInfo = requestInfo;
             _requestLanguage = requestLanguage;
         }
@@ -52,12 +50,9 @@ namespace PersonelManagement.Domain
                 RoleId = dto.RoleId
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _PackageRoleRepository.AddEntityAsync(obj, cancellationToken);
-                await _packageRoleLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _PackageRoleRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -70,12 +65,8 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PackageRoleRepository.UpdateAsync(getData, cancellationToken);
-                await _packageRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+            await _PackageRoleRepository.UpdateAsync(getData, cancellationToken);
+
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -96,7 +87,7 @@ namespace PersonelManagement.Domain
             {
                 var result = getData.Adapt<PackageRoleOuputDTO>();
                 //var result = _mapper.Map<PackageRoleOuputDTO>(getData);
-                result.Package = getData.Package.Adapt<PackageRoleOuputDT_On_PackageOuputDTO>();
+                result.Package = getData.Package.Adapt<PackageDetailsForPackageRoleDto>();
                 //result.Package = _mapper.Map<PackageRoleOuputDT_On_PackageOuputDTO>(getData.Package);
                 result.Package.Name = LanguageManager.FilterByLanguage(getData.Package.Name, _requestLanguage.Language).data;
                 result.Package.Description = LanguageManager.FilterByLanguage(getData.Package.Description, _requestLanguage.Language).data;
@@ -106,10 +97,10 @@ namespace PersonelManagement.Domain
                 return null;
         }
 
-        public async Task<PagedResult<PackageRoleOuputDTO>> ListAsync(PackageRoleListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<PackageRoleOuputDTO>> ListAsync(PackageRoleListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _PackageRoleRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -129,7 +120,7 @@ namespace PersonelManagement.Domain
                 if (fiterData != null && item.DeletedOnDate == null)
                 {
                     var data = item.Adapt<PackageRoleOuputDTO>();
-                    data.Package = item.Package.Adapt<PackageRoleOuputDT_On_PackageOuputDTO>();
+                    data.Package = item.Package.Adapt<PackageDetailsForPackageRoleDto>();
                     data.Package.Name = LanguageManager.FilterByLanguage(item.Package.Name, _requestLanguage.Language).data;
                     data.Package.Description = LanguageManager.FilterByLanguage(item.Package.Description, _requestLanguage.Language).data;
                     PagedData.Results.Add(data);
@@ -150,12 +141,9 @@ namespace PersonelManagement.Domain
             getData.RoleId = dto.RoleId;
             getData.PackageId = dto.PackageId;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _PackageRoleRepository.UpdateAsync(getData, cancellationToken);
-                await _packageRoleLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _PackageRoleRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

@@ -11,7 +11,7 @@ public partial class UsersSatisfaction
 
     public byte SatisfactionType { get; set; }
 
-    public long OrganizationId { get; set; }
+    public int OrganizationId { get; set; }
 
     public DateTime CreatedOnDate { get; set; }
 
@@ -28,6 +28,10 @@ public partial class UsersSatisfaction
     public byte RecordStatus { get; set; }
 
     public bool IsDelete { get; set; }
+
+    public int? PositionId { get; set; }
+
+    public virtual Organization Organization { get; set; } = null!;
 
     public virtual User User { get; set; } = null!;
 }

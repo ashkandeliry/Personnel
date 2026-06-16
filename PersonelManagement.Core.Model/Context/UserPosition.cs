@@ -9,7 +9,7 @@ public partial class UserPosition
 
     public long UserId { get; set; }
 
-    public long PositionId { get; set; }
+    public int PositionId { get; set; }
 
     public DateTime CreatedOnDate { get; set; }
 

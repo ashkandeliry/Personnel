@@ -1,22 +1,30 @@
+using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper.Models;
+using Personel.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Service.Core.DataSource;
-using static PersonelManagement.Core.Model.Position.PositionDapper;
+
 namespace PersonelManagement.Core.DataSource
 {
 	public interface IPositionRepository : IRepository<Position>
 	{
-        Task<SPResult<Subsidy_Position_List_Model>> GetByParam(Subsidy_Position_List_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetParentUtilByParam(Subsidy_Position_ParentUtil_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetByWithoutParentParams (Subsidy_Position_WithoutParent_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetOrganizationDepartmentByParams (Subsidy_Organization_Department_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetAllUperByPositionIdParams (Subsidy_Position_AllUper_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsParams (Subsidy_Position_AllLower_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsInChartParams (Subsidy_Position_AllLowerInChart_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsByPositionIdParams (Subsidy_Position_AllLowerByPositionId_Input_Model model);
-        Task<SPResult<Subsidy_Position_List_Model>> GetAllLowerPositionsInChartByPositionIdsParams (Subsidy_Position_InChart_Input_Model model, Subsidy_Position_InChartIds_Input_Model idsModel);
-        Task<SPResult<Subsidy_Position_List_Model>> SearchPositionsParentsUtil (Subsidy_Position_Search_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetByParam(Position_List_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetParentUtilByParam(Position_ParentUtil_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetPositionsWithoutValidParent(Position_WithoutParent_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetOrganizationDepartmentByParams (Organization_Department_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetAllUperByPositionIdParams (Position_AllUper_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetPositionAndDescendants(Position_AllLower_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetPositionDescendantsByParentId(Position_AllLowerInChart_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetDescendantsByPositionId(Position_AllLowerByPositionId_Input_Model model);
+        Task<SPResult<Position_List_Model>> GetDescendantsByPositionIds(Position_InChart_Input_Model model, Position_InChartIds_Input_Model idsModel);
+        Task<SPResult<Position_List_Model>> SearchPositionsParentsUtil (Position_Search_Input_Model model);
+        Task<List<Position>> GetByIds(List<int> ids , CancellationToken cancellationToken);
 		Task<long> PositioPeronnelCount(long Type, CancellationToken cancellationToken);
+        Task<SPResult<Position_List_Model>> GetAllLowerPositionsByPositionIdParams(Position_AllLowerByPositionId_Input_Model model);
+        Task<List<Position>> GetByOrganizationId (int OrganizationId, CancellationToken cancellationToken);
+
+        Task<List<Position>> GetPositionsByOrganizationAndType(int organizationId, PersonnelBySectionSplitor type, CancellationToken cancellationToken);
+
     }
 }
 

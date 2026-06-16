@@ -1,22 +1,23 @@
 using Microsoft.AspNetCore.Mvc;
-using CoreApiResponse;
 using HRBoxLibrary.Helper.Models;
-using Service.Api.Controllers;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using GetWay.Share.Model;
 using HRBoxLibrary.Helper.Enum;
 using BaseInfo.Core.Model;
+using Personel.Core.Model;
+using GetWay.Share.Model.GeneralModels;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class RoleController : GenericController<Role, RoleInsertInputVM, BoolResult, RoleUpdateInputVM, BoolResult, object, BoolResult, object, RoleOuputDTO, RoleListFilterVM, RoleOuputDTO>
+    public class RoleController : BaseController
     {
         private readonly IRoleService _service;
-        public RoleController(IRoleService service) : base(service)
+        public RoleController(IRoleService service) 
         {
             _service = service;
         }
@@ -24,7 +25,7 @@ namespace PersonelManagement.Controllers
 
         [HttpPost]
         [Route("")]
-        public override async Task<IActionResult> Create([FromBody] RoleInsertInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Create([FromBody] RoleInsertInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.CreateAsync(dto, cancellationToken);
             if (!result.Data)
@@ -33,7 +34,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpPut]
         [Route("{id}")]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] RoleUpdateInputVM dto, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Update([FromRoute] long id, [FromBody] RoleUpdateInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
             if (result == null)
@@ -44,7 +45,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpDelete]
         [Route("{id}")]
-        public override async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.DeleteAsync(id, cancellationToken);
             if (result == null)
@@ -55,7 +56,7 @@ namespace PersonelManagement.Controllers
         }
         [HttpGet]
         [Route("{id}")]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        public  async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
         {
             var result = await _service.GetAsync(id, cancellationToken);
             if (result == null)

@@ -1,10 +1,11 @@
+
+using GetWay.Share.Model.GeneralModels.CommonModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.QueryHelper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model.Models.CommonModels;
-using PersonelManagement.Core.Model.Models.SkillModels;
 using Service.Infrastructure.DAL.Repositories;
 
 namespace PersonelManagement.Infrastructure.DAL
@@ -17,20 +18,22 @@ namespace PersonelManagement.Infrastructure.DAL
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<SPResult<Skill_List_Model>> GetByParams(Skill_List_Input_Model model)
+        public async Task<SPResult<SkillOutPutDtoList>> GetByParams(SkilListFilterVm model)
         {
             var result = await QueryHelper.GetQueryMultipleTwoParamAsync<SkillVM, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetSkillsByParams]", model);
-            return new SPResult<Skill_List_Model>()
+            return new SPResult<SkillOutPutDtoList>()
             {
                 isSuccessful = result.isSuccessful,
                 errorMessage = result.errorMessage,
-                data = new Skill_List_Model()
+                data = new SkillOutPutDtoList()
                 {
                     result = result.dataT,
                     totalCount = result.dataG.totalRecords
                 }
             };
         }
+
+
     }
 }
 

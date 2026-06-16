@@ -1,8 +1,5 @@
-﻿using System.Transactions;
-using GetWay.Share.Model;
-using GetWay.Share.Model.Enums;
+﻿using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Enum;
 using HRBoxLibrary.Helper.Models;
 using HRBoxLibrary.Helper.Settings;
 using HRBoxLibrary.Helper.Utilities;
@@ -11,8 +8,8 @@ using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MultiLanguage.Helper;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using PersonelManagement.Core.Service;
 using Service.Domain;
@@ -24,19 +21,17 @@ namespace PersonelManagement.Domain
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IUserAccessLevelsLogService _userAccessLevelsLogService;
         private readonly IUserOrganizationService _userOrganizationService;
         private readonly IRequestLanguage _requestLanguage;
 
         public UserAccessLevelService(IUserAccessLevelRepository UserAccessLevelRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IUserAccessLevelsLogService userAccessLevelsLogService,
+            IMapper mapper, IRequestInfo requestInfo,
             IUserOrganizationService userOrganizationService, IRequestLanguage requestLanguage) : base(UserAccessLevelRepository, mapper)
         {
             _UserAccessLevelRepository = UserAccessLevelRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _userAccessLevelsLogService = userAccessLevelsLogService;
             _userOrganizationService = userOrganizationService;
             _requestLanguage = requestLanguage;
         }
@@ -44,21 +39,19 @@ namespace PersonelManagement.Domain
         {
             var CheckByUserOrganization = await _userOrganizationService.GetAsync(dto.UserOrganizationId, cancellationToken);
             if (CheckByUserOrganization == null)
-                throw new Exception("کد ارگان کاربر مورد نظر معتبر نمیباشد");
-
+                throw new Exception("172");//کد ارگان کاربر مورد نظر معتبر نمیباشد
+            var data = await _userOrganizationService.GetByUserAndOrganizationId(dto.UserId, dto.UserOrganizationId, cancellationToken);
             UserAccessLevel obj = dto.Adapt<UserAccessLevel>();
             //UserAccessLevel obj = _mapper.Map<UserAccessLevel>(dto);
+            obj.UserOrganizationId = data.Id;
             obj.CreatedByUserId = _requestInfo.UserId;
             obj.CreatedOnDate = DateTime.Now;
             obj.IsDelete = false;
             obj.RecordStatus = (byte)RecordStatus.On;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _UserAccessLevelRepository.AddEntityAsync(obj, cancellationToken);
-                await _userAccessLevelsLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+
+            var result = await _UserAccessLevelRepository.AddEntityAsync(obj, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -71,12 +64,8 @@ namespace PersonelManagement.Domain
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UserAccessLevelRepository.UpdateAsync(getData, cancellationToken);
-                await _userAccessLevelsLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _UserAccessLevelRepository.UpdateAsync(getData, cancellationToken);
 
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
@@ -91,14 +80,14 @@ namespace PersonelManagement.Domain
                 if (fiterData != null)
                 {
                     var res = getData.Adapt<UserAccessLevelOuputDTO>();
-                    res.UserInfo = new UserInfo_On_UserAccessLevelOuputDTO
+                    res.UserInfo = new UserAccessLevelUserDto
                     {
                         FirstName = LanguageManager.FilterByLanguage(getData.UserOrganization.User.FirstName, _requestLanguage.Language).data,
                         LastName = LanguageManager.FilterByLanguage(getData.UserOrganization.User.FirstName, _requestLanguage.Language).data,
                         UserId = getData.UserOrganization.User.UserId,
                         Username = getData.UserOrganization.User.Username,
                     };
-                    res.Organization = new Organization_On_UserAccessLevelOuputDTO
+                    res.Organization = new UserAccessLevelOrganizationDto
                     {
                         Id = getData.UserOrganization.Organization.Id,
                         Name = LanguageManager.FilterByLanguage(getData.UserOrganization.Organization.Name, _requestLanguage.Language).data
@@ -113,10 +102,10 @@ namespace PersonelManagement.Domain
                 return null;
         }
 
-        public async Task<PagedResult<UserAccessLevelOuputDTO>> ListAsync(UserAccessLevelListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<UserAccessLevelOuputDTO>> ListAsync(UserAccessLevelListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
 
             var getData = await _UserAccessLevelRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
@@ -136,14 +125,14 @@ namespace PersonelManagement.Domain
                 if (fiterData != null && item.DeletedOnDate == null)
                 {
                     var res = item.Adapt<UserAccessLevelOuputDTO>();
-                    res.UserInfo = new UserInfo_On_UserAccessLevelOuputDTO
+                    res.UserInfo = new UserAccessLevelUserDto
                     {
                         FirstName = LanguageManager.FilterByLanguage(item.UserOrganization.User.FirstName, _requestLanguage.Language).data,
-                        LastName = LanguageManager.FilterByLanguage(item.UserOrganization.User.FirstName,  _requestLanguage.Language).data,
+                        LastName = LanguageManager.FilterByLanguage(item.UserOrganization.User.FirstName, _requestLanguage.Language).data,
                         UserId = item.UserOrganization.User.UserId,
                         Username = item.UserOrganization.User.Username,
                     };
-                    res.Organization = new Organization_On_UserAccessLevelOuputDTO
+                    res.Organization = new UserAccessLevelOrganizationDto
                     {
                         Id = item.UserOrganization.Organization.Id,
                         Name = LanguageManager.FilterByLanguage(item.UserOrganization.Organization.Name, _requestLanguage.Language).data
@@ -159,7 +148,8 @@ namespace PersonelManagement.Domain
         {
             var CheckByUserOrganization = await _userOrganizationService.GetAsync(dto.UserOrganizationId, cancellationToken);
             if (CheckByUserOrganization == null)
-                throw new Exception("کد ارگان کاربر مورد نظر معتبر نمیباشد");
+                throw new Exception("172");//کد ارگان کاربر مورد نظر معتبر نمیباشد
+            var data = await _userOrganizationService.GetByUserAndOrganizationId(dto.UserId, dto.UserOrganizationId, cancellationToken);
 
             var getData = await _UserAccessLevelRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
@@ -167,17 +157,15 @@ namespace PersonelManagement.Domain
 
             dto.Adapt(getData);
             //getData = dto.Adapt<UserAccessLevel>();
+            getData.UserOrganizationId = data.Id;
 
             getData.LastModifiedByUserId = _requestInfo.UserId;
 
             getData.LastModifiedOnDate = DateTime.Now;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _UserAccessLevelRepository.UpdateAsync(getData, cancellationToken);
-                await _userAccessLevelsLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _UserAccessLevelRepository.UpdateAsync(getData, cancellationToken);
+
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

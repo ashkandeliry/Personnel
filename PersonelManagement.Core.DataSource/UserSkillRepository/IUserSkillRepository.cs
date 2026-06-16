@@ -1,10 +1,8 @@
-using HRBoxLibrary.Helper.Utilities;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
-using Service.Core.DataSource;
-using GetWay.Share.Model.Personel.Core.Model.UserSkill.Response;
 using HRBoxLibrary.Helper.Models;
-using PersonelManagement.Core.Model.Models.SkillModels;
+using HRBoxLibrary.Helper.Utilities;
+using Personel.Core.Model;
+using PersonelManagement.Core.Model.Context;
+using Service.Core.DataSource;
 
 namespace PersonelManagement.Core.DataSource
 {
@@ -12,8 +10,10 @@ namespace PersonelManagement.Core.DataSource
     {
         Task<PagedResult<UserSkill>> List(int PageIndex, int Pagesize, long UserId, CancellationToken cancellationToken);
         Task<UserSkill?> GetBySkillIdAndUserId(long skillId, long userId, CancellationToken cancellationToken);
-        Task<SPResult<UserSkill_List_Model>> GetByParams(UserSkill_List_Input_Dal_Model model);
-
+        Task<SPResult<UserSkillDTOList>> GetByParams(UserSkillListFilterVm model);
+        Task<List<UserSkill>> GetBySkillId(long skillId, CancellationToken cancellationToken);
+        Task<List<long>> GetAllActiveIdsAsync(CancellationToken cancellationToken);
+        Task<List<UserSkill>> GetAllForElasticsAsync(CancellationToken cancellationToken);
     }
 }
 

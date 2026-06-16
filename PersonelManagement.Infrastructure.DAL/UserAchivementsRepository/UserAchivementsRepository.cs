@@ -1,9 +1,10 @@
-﻿using HRBoxLibrary.Helper;
-using HRBoxLibrary.Helper.Extensions;
-using HRBoxLibrary.Helper.Utilities;
+﻿using GetWay.Share.Model.GeneralModels.CommonModels;
+using HRBoxLibrary.Helper;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.QueryHelper;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Personel.Core.Model;
 using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
@@ -12,15 +13,26 @@ namespace PersonelManagement.Infrastructure.DAL;
 
 public class UserAchivementsRepository : Repository<UserAchivement>, IUserAchivementsRepository
 {
-    public UserAchivementsRepository(PersonnelDbv20Context dbContext, IHttpContextAccessor httpContextAccessor, IConfiguration configuration, IRequestInfo requestInfo) : base(dbContext, requestInfo)
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UserAchivementsRepository(PersonnelDbv20Context dbContext, IHttpContextAccessor httpContextAccessor,
+        IConfiguration configuration, IRequestInfo requestInfo, IUnitOfWork unitOfWork) : base(dbContext, requestInfo)
     {
+        _unitOfWork = unitOfWork;
+
     }
-
-    public async Task<PagedResult<UserAchivement>> ListAsync(int? page, int? pageSize, long userId, CancellationToken cancellationToken = default)
+    public async Task<SPResult<UserAchivementsDtoList>> GetByParam(UserAchivementsListVM model)
     {
-        int TotalCount = 0;
-        TotalCount = await Table.Where(w => w.UserId == userId && !w.IsDelete).CountAsync(cancellationToken);
-        return await Table.Where(w => w.UserId == userId && !w.IsDelete).GetPagedAsync(page ?? 1, pageSize ?? 1, TotalCount, cancellationToken);
-
+        var result = await QueryHelper.GetQueryMultipleTwoParamAsync<UserAchivementsDto, ListTotalCountVM>(_unitOfWork, "[dbo].[usp_GetUserAchivementByParams]", model);
+        return new SPResult<UserAchivementsDtoList>()
+        {
+            isSuccessful = result.isSuccessful,
+            errorMessage = result.errorMessage,
+            data = new UserAchivementsDtoList()
+            {
+                result = result.dataT,
+                totalCount = result.dataG.totalRecords,
+            }
+        };
     }
 }

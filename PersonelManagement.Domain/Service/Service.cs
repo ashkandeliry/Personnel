@@ -1,4 +1,5 @@
 using HRBoxLibrary.Helper.Enum;
+using HRBoxLibrary.Helper.Models;
 using Mapster;
 using MapsterMapper;
 using Service.Core.DataSource;
@@ -49,6 +50,11 @@ namespace Service.Domain
             var entity = _repository.GetById(id);
             await _repository.DeleteAsync(entity, cancellation);
             return _mapper.Map<DeleteResponseDto>(entity);
+        }
+
+        public Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken)
+        {
+            throw new NotImplementedException();
         }
 
         //public virtual async Task<GetResponseDto> Get(GetRequestDto getDto, CancellationToken cancellationToken)

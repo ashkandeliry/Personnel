@@ -1,4 +1,5 @@
 using HRBoxLibrary.Helper.Enum;
+using HRBoxLibrary.Helper.Models;
 using X.PagedList;
 
 namespace Service.Core.Service
@@ -22,6 +23,7 @@ namespace Service.Core.Service
         Task<IPagedList<PagedListResponseDto>> List(PagedListRequestDto dto, int? size, int? page, CancellationToken cancellationToken);
         //Task<GetResponseDto> GetById(object id, CancellationToken cancellationToken);
         Task<GetResponseDto> Get(long id, CancellationToken cancellationToken);
+        Task<BoolResult> DeleteAsync(long id, CancellationToken cancellationToken);
         //Task<DeleteResponseDto> DeleteById(object id, CancellationToken cancellation);
         //Task<UpdateResponseDto> UpdateById(object id, UpdateRequestDto updateDto, CancellationToken cancellationToken);
 

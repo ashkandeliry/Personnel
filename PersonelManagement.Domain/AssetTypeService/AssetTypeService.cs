@@ -1,41 +1,41 @@
-using HRBoxLibrary.Helper.Utilities;
-using HRBoxLibrary.Helper.Models;
-using HRBoxLibrary.Helper.Settings;
-using Microsoft.Extensions.Options;
-using HRBoxLibrary.Helper.Extensions;
-using Service.Domain;
-using MapsterMapper;
-using PersonelManagement.Core.Service;
-using PersonelManagement.Core.DataSource;
-using PersonelManagement.Core.Model.Context;
-using PersonelManagement.Core.Model;
+using GetWay.Share.Model.GeneralModels;
 using HRBoxLibrary.Helper;
 using HRBoxLibrary.Helper.Enum;
-using System.Transactions;
-using GetWay.Share.Model;
-using MultiLanguage.Helper;
-using GetWay.Share.Model.Enums;
+using HRBoxLibrary.Helper.Extensions;
+using HRBoxLibrary.Helper.Models;
+using HRBoxLibrary.Helper.Settings;
+using HRBoxLibrary.Helper.Utilities;
 using Mapster;
+using MapsterMapper;
+using Microsoft.Extensions.Options;
+using MultiLanguage.Helper;
+using Personel.Core.Model;
+using PersonelManagement.Core.DataSource;
+using PersonelManagement.Core.Model.Context;
+using PersonelManagement.Core.Service;
+using Service.Domain;
+
 namespace PersonelManagement.Domain
 {
     public class AssetTypeService : Service<AssetType, AssetTypeInsertInputVM, BoolResult, AssetTypeUpdateInputVM, BoolResult, object, BoolResult, object, AssetTypeOuputDTO, AssetTypeListFilterVM, AssetTypeOuputDTO>, IAssetTypeService
     {
+        private readonly IAssetRoleRepository _AssetRoleRepository;
         private readonly IAssetTypeRepository _AssetTypeRepository;
         private readonly CorePagingSettings _pagingSettings;
         private readonly IMapper _mapper;
         private readonly IRequestInfo _requestInfo;
-        private readonly IAssetTypeLogService _assetTypeLogService;
         private readonly IRequestLanguage _requestLanguage;
 
 
-        public AssetTypeService(IAssetTypeRepository AssetTypeRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
-            IMapper mapper, IRequestInfo requestInfo, IAssetTypeLogService assetTypeLogService, IRequestLanguage requestLanguage) : base(AssetTypeRepository, mapper)
+        public AssetTypeService(IAssetTypeRepository assetTypeRepository, IAssetRoleRepository assetRoleRepository, IOptionsSnapshot<CorePagingSettings> pagingSettings,
+            IMapper mapper, IRequestInfo requestInfo,
+            IRequestLanguage requestLanguage) : base(assetTypeRepository, mapper)
         {
-            _AssetTypeRepository = AssetTypeRepository;
+            _AssetTypeRepository = assetTypeRepository;
+            _AssetRoleRepository = assetRoleRepository;
             _pagingSettings = pagingSettings.Value;
             _mapper = mapper;
             _requestInfo = requestInfo;
-            _assetTypeLogService = assetTypeLogService;
             _requestLanguage = requestLanguage;
         }
 
@@ -59,12 +59,7 @@ namespace PersonelManagement.Domain
                 Type = dto.Type,
             };
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                var result = await _AssetTypeRepository.AddEntityAsync(obj, cancellationToken);
-                await _assetTypeLogService.CreateAsync(result, cancellationToken);
-                transaction.Complete();
-            }
+            var result = await _AssetTypeRepository.AddEntityAsync(obj, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
@@ -73,24 +68,23 @@ namespace PersonelManagement.Domain
             var getData = await _AssetTypeRepository.GetByIdAsync(cancellationToken, id);
             if (getData == null || getData.DeletedOnDate != null)
                 return null;
+            var hasDependency = await _AssetRoleRepository.GetByAssetTypeId(id, cancellationToken);
+            if (hasDependency.Count > 0)
+            {
+                throw new Exception("35");
+            }
             getData.DeletedOnDate = DateTime.Now;
             getData.DeletedByUserId = _requestInfo.UserId;
             getData.IsDelete = true;
 
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _assetTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
-
+            await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 
 
         public async Task<AssetTypeOuputDTO> GetAsync(long id, CancellationToken cancellationToken)
         {
-            var getData = await _AssetTypeRepository.GetByIdAsync(cancellationToken, id);
+            AssetType getData = getData = await _AssetTypeRepository.GetByIdAsync(cancellationToken, id);
             if (getData != null && getData.DeletedOnDate == null)
             {
                 var fiterData = LanguageManager.FilterByLanguage(getData.Name, _requestLanguage.Language);
@@ -110,11 +104,10 @@ namespace PersonelManagement.Domain
 
         }
 
-        public async Task<PagedResult<AssetTypeOuputDTO>> ListAsync(AssetTypeListFilterVM dto, int? pageSize, int? pageIndex, CancellationToken cancellationToken)
+        public async Task<PagedResult<AssetTypeOuputDTO>> ListAsync(AssetTypeListFilterVM dto, CancellationToken cancellationToken)
         {
-            int PageIndex = pageIndex ?? _pagingSettings.DefaultPage;
-            int PageSize = pageSize ?? _pagingSettings.PageSize;
-
+            int PageIndex = dto.pageIndex ?? _pagingSettings.DefaultPage;
+            int PageSize = dto.pageSize ?? _pagingSettings.PageSize;
             var getData = await _AssetTypeRepository.List(PageIndex, PageSize, cancellationToken);
             if (getData.Results.Count <= 0)
                 return null;
@@ -162,12 +155,8 @@ namespace PersonelManagement.Domain
             getData.Name = LanguageManager.DataModifier(ModifiersActions.Update, _requestLanguage.Language, dto.Name, getData.Name);
             getData.Type = dto.Type;
             getData.Value = dto.Value;
-            using (TransactionScope transaction = new TransactionScope(TransactionScopeAsyncFlowOption.Enabled))
-            {
-                await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
-                await _assetTypeLogService.CreateAsync(getData, cancellationToken);
-                transaction.Complete();
-            }
+
+            await _AssetTypeRepository.UpdateAsync(getData, cancellationToken);
             return new BoolResult { Data = true, Message = SystemGeneralMessage.Success };
         }
 

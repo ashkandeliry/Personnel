@@ -1,7 +1,9 @@
 ﻿using BaseInfo.Core.Model;
 using Mapster;
+using Personel.Core.Model;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
+
 
 namespace PersonelManagementApi.Configurations
 {
@@ -18,43 +20,16 @@ namespace PersonelManagementApi.Configurations
                   .Ignore(dest => dest.Id)
                   ;
             config.NewConfig<UserJob, UserJobUpdateInputVM>()
-       .Ignore(dest => dest.Title)
-       .Ignore(dest => dest.Description)
-       .Ignore(dest => dest.CompanyName)
-       ;
-            config.NewConfig<UserJobUpdateInputVM, UserJob>()
-.Ignore(dest => dest.Title)
-.Ignore(dest => dest.Description)
-.Ignore(dest => dest.CompanyName)
-;
-            config.NewConfig<UsersHealthUpdateInputVM, UserHealthRecord>()
-                  .Ignore(dest => dest.CreatedOnDate)
-                  .Ignore(dest => dest.DeletedOnDate)
-                  .Ignore(dest => dest.LastModifiedOnDate)
-                  .Ignore(dest => dest.BloodIronLevel)
-                  .Ignore(dest => dest.BloodLipidLevel)
-                  .Ignore(dest => dest.Ecg)
-                  .Ignore(dest => dest.BreathTest)
-                  .Ignore(dest => dest.Audiomentry)
-                  .Ignore(dest => dest.LiverEnzemStatus)
-                  .Ignore(dest => dest.BloodPressure)
-                  .Ignore(dest => dest.VitaminDlevel)
-                  .Ignore(dest => dest.VisionTest)
+                  .Ignore(dest => dest.Title)
                   .Ignore(dest => dest.Description)
-                  .Ignore(dest => dest.BloodSugarLevel)
-                  .Ignore(dest => dest.MentalHealthCondition)
-                  .Ignore(dest => dest.MusculoskeletalDisease)
-                  .Ignore(dest => dest.AlcholConsumption)
-                  .Ignore(dest => dest.GastrointestinalDisease)
-                  .Ignore(dest => dest.BloodType)
-                  .Ignore(dest => dest.Smooking)
-                  .Ignore(dest => dest.DrugAddiction)
-                  .Ignore(dest => dest.Type)
+                  .Ignore(dest => dest.CompanyName)
+                  ;
+            config.NewConfig<UserJobUpdateInputVM, UserJob>()
+                  .Ignore(dest => dest.Title)
+                  .Ignore(dest => dest.Description)
+
                   ;
 
-            config.NewConfig<UserHealthRecord, UserHealthRecordLog>()
-                  .Ignore(dest => dest.Id)
-                  ;
 
             config.NewConfig<AssetType, AssetTypeOuputDTO>()
                   .Ignore(dest => dest.Name)
@@ -73,9 +48,14 @@ namespace PersonelManagementApi.Configurations
             config.NewConfig<OrganizationInsertInputVM, Organization>()
                 .Ignore(dest => dest.Name)
                 .Ignore(dest => dest.Description)
+                //.Ignore(dest => dest.BusinessField)
                 ;
-
-            config.NewConfig<PackageRole, PackageRoleOuputDT_On_PackageOuputDTO>()
+            config.NewConfig<OrganizationUpdateInputVM, Organization>()
+                .Ignore(dest => dest.Name)
+                .Ignore(dest => dest.Description)
+                //.Ignore(dest => dest.BusinessField)
+                ;
+            config.NewConfig<PackageRole, PackageDetailsForPackageRoleDto>()
                 .Ignore(dest => dest.Name)
                 .Ignore(dest => dest.Description)
                 ;
@@ -94,15 +74,12 @@ namespace PersonelManagementApi.Configurations
             config.NewConfig<UserDetailInsertInputVM, UserDetail>()
                 .Ignore(dest => dest.Biography)
                 ;
-            config.NewConfig<UserDetail, UserDetailLog>()
-                .Ignore(dest => dest.Id)
-                ;
 
-            config.NewConfig<Organization, OrganizationOuputDTO_On_UserOrganizationListOuputDTO>()
+            config.NewConfig<Organization, UserOrganizationListOrganizationDto>()
                 .Ignore(dest => dest.Name)
                 ;
 
-            config.NewConfig<User, UserOuputDTO_On_UserOrganizationListOuputDTO>()
+            config.NewConfig<User, UserOrganizationListUserDto>()
                 .Ignore(dest => dest.FirstName)
                 .Ignore(dest => dest.LastName)
                 ;
@@ -110,18 +87,19 @@ namespace PersonelManagementApi.Configurations
             config.NewConfig<User, UserOuputDTO>()
                 .Ignore(dest => dest.FirstName)
                 .Ignore(dest => dest.LastName)
+                .Ignore(dest => dest.UserPosition)
                 ;
 
             config.NewConfig<UserDetail, UserOuputDTO_On_UserDetailOuputDTO>()
                 .Ignore(dest => dest.Biography)
                 ;
 
-            config.NewConfig<User, User_On_UserPositionOuputDTO>()
+            config.NewConfig<User, Position_User_Info_DTO>()
                 .Ignore(dest => dest.FirstName)
                 .Ignore(dest => dest.LastName)
                 ;
 
-            config.NewConfig<Position, Position_On_UserPositionOuputDTO>()
+            config.NewConfig<Position, UserPosition_Info_DTO>()
                 .Ignore(dest => dest.Name)
                 ;
             config.NewConfig<UserInsertInputVM, User>()
@@ -196,7 +174,8 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
-                .Ignore(dest => dest.Id)
+                .Ignore(dest => dest.Name)
+                .Ignore(dest => dest.JobName)
                 ;
             config.NewConfig<SocialMediaUpdateInputVM, SocialMedium>()
                 .Ignore(dest => dest.CreatedOnDate)
@@ -210,7 +189,6 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
                 .Ignore(dest => dest.Id)
-                .Ignore(dest => dest.Jwttoken)
                 ;
             config.NewConfig<UserAccessLevelUpdateInputVM, UserAccessLevel>()
                 .Ignore(dest => dest.CreatedOnDate)
@@ -240,29 +218,6 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.Title)
                 ;
 
-            config.NewConfig<Skill, SkillLog>()
-                .Ignore(dest => dest.Id)
-                ;
-
-            config.NewConfig<UserSkill, UserSkillLog>()
-                .Ignore(dest => dest.Id)
-                ;
-            config.NewConfig<UserAchivement, UserAchivementLog>()
-                .Ignore(dest => dest.Id)
-                ;
-            config.NewConfig<UserCourse, UserCourseLog>()
-                .Ignore(dest => dest.Id)
-                ;
-            config.NewConfig<UserContract, UserContractLog>()
-                .Ignore(dest => dest.Id)
-                ;
-            config.NewConfig<UserEducation, UserEducationLog>()
-                .Ignore(dest => dest.Id)
-                ;
-            config.NewConfig<UserHealthRecord, UserHealthRecordLog>()
-                .Ignore(dest => dest.Id)
-                ;
-
             config.NewConfig<UpdateSkillRequestDto, Skill>()
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
@@ -276,9 +231,6 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.CreatedOnDate)
                 .Ignore(dest => dest.DeletedOnDate)
                 .Ignore(dest => dest.LastModifiedOnDate)
-                ;
-            config.NewConfig<UserOrganization, UserOrganizationLog>()
-                .Ignore(dest => dest.Id)
                 ;
 
             config.NewConfig<UserPositionUpdateInputVM, UserPosition>()
@@ -318,7 +270,26 @@ namespace PersonelManagementApi.Configurations
                 .Ignore(dest => dest.Id)
                 .Ignore(dest => dest.Address)
                 ;
-
+            config.NewConfig<User, UserOuputDTO>()
+                .Ignore(dest => dest.FirstName)
+                .Ignore(dest => dest.LastName)
+                ;
+            config.NewConfig<UserDependent, UserDependentsInsertInputVM>()
+               .Ignore(dest => dest.FirstName)
+               .Ignore(dest => dest.LastName)
+               .Ignore(dest => dest.Job)
+               .Ignore(dest => dest.Description)
+               ;
+            config.NewConfig<UserHealthParameter, UserHealthParametersInsertInputvm>()
+               .Ignore(dest => dest.Description)
+               .Ignore(dest => dest.ParameterValue)
+               ;
+            config.NewConfig<HealthParameter, HeathParameterInsertInputVM>()
+               .Ignore(dest => dest.Title)
+               ;
+            config.NewConfig<HealthParameter, HeathParameterUpdateInputVM>()
+               .Ignore(dest => dest.Title)
+               ;
         }
     }
 }

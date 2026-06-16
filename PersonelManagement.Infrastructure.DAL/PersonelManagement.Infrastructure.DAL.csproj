@@ -1,38 +1,209 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net7.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Scripts\1-PreDeployment\1-Init\1.schema_Create_UserDefinedTypes_Ids_ListType.sql" />
+    <None Remove="Scripts\1-PreDeployment\2-Schema\1.schema_Create_Schemas.sql" />
+    <None Remove="Scripts\2-Deployment\2-Function\01-Common\1-schema_Drop_UnUsed_Functions.sql" />
+    <None Remove="Scripts\2-Deployment\2-Function\01-Common\2-.schema_Create_ufn_SelectNo.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\01-Common\1.schema_Drop_UnUsed_Procs.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\01.schema_Create_Proc_usp_GetUserByIdList.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\02.schema_Create_Proc_usp_GetAllLowerUserPositionsByPositionId.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\03.schema_Create_Proc_usp_GetPersonnelInfo.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\04.schema_Create_Proc_usp_GetUserNationalCodeByUserId.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\05.schema_Create_Proc_usp_GetUserByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\06.schema_Create_Proc_usp_GetUserDetailByIdList.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\02-Users\07.schema_Create_Proc_usp_GetUserDetailByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\03-Organization\2.schema_Create_Proc_usp_GetOrganizationDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\03-Organization\3.schema_Create_Proc_usp_GetOrganizationByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\04-OrganizationLocation\4.schema_Create_Proc_usp_GetOrganizationLocationDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\04-OrganizationLocation\5.schema_Create_Proc_usp_GetOrganizationLocationByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\05-Document\6.schema_Create_Proc_usp_GetUserDocumentDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\05-Document\7.schema_Create_Proc_usp_GetUserDocumentByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\06-HealthParam\8.schema_Create_Proc_usp_GetHealthDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\06-HealthParam\9.schema_Create_Proc_usp_GetHealthByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\10.schema_Create_Proc_usp_UDTT.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\11.schema_Create_Proc_usp_GetPositionDetails.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\12.schema_Create_Proc_usp_GetPositionByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\13.schema_Create_Proc_usp_GetParentsUtilByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\14.schema_Create_Proc_usp_GetPositionsByWithoutParentParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\15.schema_Create_Proc_usp_SearchPositionsParentsUtil.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\16.schema_Create_Proc_usp_GetAllLowerPositionsByPositionIdParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\17.schema_Create_Proc_usp_GetAllLowerPositionsInChartByPositionIdsParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\18.schema_Create_Proc_usp_GetAllLowerPositionsParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\19.schema_Create_Proc_usp_GetAllUperPositionByPositionIdParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\20.schema_Create_Proc_usp_GetFirstBossinChart.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\07-Position\21.schema_Create_Proc_usp_GetOrganizationDepartmentByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\08-Skill\22.schema_Create_Proc_usp_GetSkillDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\08-Skill\23.schema_Create_Proc_usp_GetSkillsByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\09-Token\24.schema_Create_Proc_usp_GetTokenDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\09-Token\25.schema_Create_Proc_usp_GetTokenByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\10-UserAchivements\26.schema_Create_Proc_usp_GetUserAchivementDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\10-UserAchivements\27.schema_Create_Proc_usp_GetUserAchivementByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\11-UserCourse\28.schema_Create_Proc_usp_GetUserCourseDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\11-UserCourse\29.schema_Create_Proc_usp_GetUserCourseByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\12-UserDependents\30.schema_Create_Proc_usp_GetUserDependentDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\12-UserDependents\31.schema_Create_Proc_usp_GetUserDependentByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\13-UserEducation\32.schema_Create_Proc_usp_GetUserEducationDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\13-UserEducation\33.schema_Create_Proc_usp_GetUserEducationByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\14-UserHealthParam\34.schema_Create_Proc_usp_GetUserHealthDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\14-UserHealthParam\35.schema_Create_Proc_usp_GetUserHealthByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\15-UserJob\36.schema_Create_Proc_usp_GetUserJobDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\15-UserJob\37.schema_Create_Proc_usp_GetUserJobByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\16-UserOrganization\38.schema_Create_Proc_usp_GetUserOrganizationDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\16-UserOrganization\39.schema_Create_Proc_usp_GetUserOrganizationByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\40.schema_Create_Proc_usp_GetUserPostionDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\41.schema_Create_Proc_usp_GetUserPositionByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\42.schema_Create_Proc_usp_SearchPositionsParentsUtilOnlyId.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\43.schema_Create_Proc_usp_GetFirstBossinChart.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\44.schema_Create_Proc_usp_GetUpperUserIdsInChart.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\17-UserPosition\45.schema_Create_Proc_usp_SearchAllLowerUserPositions.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\18-UserSkill\40.schema_Create_Proc_usp_GetUserSkillDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\18-UserSkill\41.schema_Create_Proc_usp_GetUserSkillsByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\19-UserSatisfaction\42.schema_Create_Proc_usp_GetUserSatisfactionDetail.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\19-UserSatisfaction\43.schema_Create_Proc_usp_GetUserSatisfactionByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\20-AssetPermissionType\46.schema_Create_Proc_usp_GetAssetPermissionTypeDetails.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\20-AssetPermissionType\47.schema_Create_Proc_usp_GetAssetPermissionTypeByParams.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\21-UserPermission\48.schema_Create_Proc__usp_GetUserPermissionDetails.sql" />
+    <None Remove="Scripts\2-Deployment\3-Procedure\21-UserPermission\49.schema_Create_Proc_usp_GetUserPermissionByParams.sql" />
+    <None Remove="Scripts\3-PostDeployment\1-Init\InitializeData\1.schema_InitializeData_Table_TestDbUp.sql" />
+    <None Remove="Scripts\3-PostDeployment\Everytime\1.everytime_Insert_Data_TestDbUp.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\1-PreDeployment\1-Init\1.schema_Create_UserDefinedTypes_Ids_ListType.sql" />
+    <EmbeddedResource Include="Scripts\1-PreDeployment\2-Schema\1.schema_Create_Schemas.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\115-DocumentType\1.schema_Create_Table_DocumentType_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\221-Document\1.schema_Create_Table_Document_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\112-Package\1.schema_Create_Table_Package_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\109-LocationType\1.schema_Create_Table_LocationType_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\102-Organization\1.schema_Create_Table_Organization_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\107-HealthParametrs\1.schema_Create_Table_HealthParameters_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\118-OrganizationLocation\1.schema_Create_Table_OrganizationLocations_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\510-PackageRole\1.schema_Create_Table_PackageRole_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\105-Position\1.schema_Create_Table_Position_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\101-Skill\1.schema_Create_Table_Skill_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\100-SocialMedia\1.schema_Create_Table_SocialMedia_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\200-Users\1.schema_Create_Table_Users_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\600-Token\1.schema_Create_Table_Token_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\219-UserAchivements\1.schema_Create_Table_UserAchivement_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\201-UserDetail\1.schema_Create_Table_UserDetail_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\227-UserCourse\1.schema_Create_Table_UserCourse_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\231-UserEducations\1.schema_Create_Table_UserEducation_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\229-UserHealthParams\1.schema_Create_Table_UserHealthParam_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\233-UserOrganization\1.schema_Create_Table_UserOrganization_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\205-UserLocations\1.schema_Create_Table_UsersLocations_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\207-UserJobs\1.schema_Create_Table_UserJobs_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\209-UserPosition\1.schema_Create_Table_UserPosition_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\211-UserRelations\1.schema_Create_Table_UserRelations_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\213-UserSatisfaction\1.schema_Create_Table_UserSatisfaction_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\203-UserSkill\1.schema_Create_Table_UserSkill_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\215-UserSocialMedia\1.schema_Create_Table_UserSocialMedia_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\217-UserPermission\1.schema_Create_Table_UserPermission_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\500-AssetPermissionType\1.schema_Create_Table_AssetPermissionType_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\503-AssetPermission\1.schema_Create_Table_AssetPermission_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\223-UserAccessLevels\1.schema_Create_Table_UserAccessLevels_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\225-UserContract\1.schema_Create_Table_UserContract_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\501-AssetType\1.schema_Create_Table_AssetRole_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\1-Table\508-AssetRole\1.schema_Create_Table_AssetRole_V1.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\2-Function\01-Common\1-schema_Drop_UnUsed_Functions.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\2-Function\01-Common\2-.schema_Create_ufn_SelectNo.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\01-Common\1.schema_Drop_UnUsed_Procs.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\01.schema_Create_Proc_usp_GetUserByIdList.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\02.schema_Create_Proc_usp_GetAllLowerUserPositionsByPositionId.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\03.schema_Create_Proc_usp_GetPersonnelInfo.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\04.schema_Create_Proc_usp_GetUserNationalCodeByUserId.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\05.schema_Create_Proc_usp_GetUserByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\06.schema_Create_Proc_usp_GetUserDetailByIdList.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\10.schema_Create_Proc_usp_GetUsersByPositionId.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\09.schema_Create_Proc_usp_GetAllLowerUserPositions.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\08.schema_Create_Proc_usp_GetUserDetailBossesInChart.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\02-Users\07.schema_Create_Proc_usp_GetUserDetailByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\03-Organization\2.schema_Create_Proc_usp_GetOrganizationDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\03-Organization\3.schema_Create_Proc_usp_GetOrganizationByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\04-OrganizationLocation\4.schema_Create_Proc_usp_GetOrganizationLocationDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\04-OrganizationLocation\5.schema_Create_Proc_usp_GetOrganizationLocationByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\05-Document\6.schema_Create_Proc_usp_GetUserDocumentDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\05-Document\7.schema_Create_Proc_usp_GetUserDocumentByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\06-HealthParam\8.schema_Create_Proc_usp_GetHealthDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\06-HealthParam\9.schema_Create_Proc_usp_GetHealthByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\10.schema_Create_Proc_usp_UDTT.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\11.schema_Create_Proc_usp_GetPositionDetails.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\12.schema_Create_Proc_usp_GetPositionByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\13.schema_Create_Proc_usp_GetParentsUtilByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\14.schema_Create_Proc_usp_GetPositionsByWithoutParentParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\15.schema_Create_Proc_usp_SearchPositionsParentsUtil.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\16.schema_Create_Proc_usp_GetAllLowerPositionsByPositionIdParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\17.schema_Create_Proc_usp_GetAllLowerPositionsInChartByPositionIdsParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\18.schema_Create_Proc_usp_GetAllLowerPositionsParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\19.schema_Create_Proc_usp_GetAllUperPositionByPositionIdParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\20.schema_Create_Proc_usp_GetFirstBossinChart.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\07-Position\21.schema_Create_Proc_usp_GetOrganizationDepartmentByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\08-Skill\22.schema_Create_Proc_usp_GetSkillDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\08-Skill\23.schema_Create_Proc_usp_GetSkillsByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\09-Token\24.schema_Create_Proc_usp_GetTokenDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\09-Token\25.schema_Create_Proc_usp_GetTokenByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\10-UserAchivements\26.schema_Create_Proc_usp_GetUserAchivementDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\10-UserAchivements\27.schema_Create_Proc_usp_GetUserAchivementByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\11-UserCourse\28.schema_Create_Proc_usp_GetUserCourseDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\11-UserCourse\29.schema_Create_Proc_usp_GetUserCourseByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\12-UserDependents\30.schema_Create_Proc_usp_GetUserDependentDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\12-UserDependents\31.schema_Create_Proc_usp_GetUserDependentByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\13-UserEducation\32.schema_Create_Proc_usp_GetUserEducationDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\13-UserEducation\33.schema_Create_Proc_usp_GetUserEducationByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\14-UserHealthParam\34.schema_Create_Proc_usp_GetUserHealthDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\14-UserHealthParam\35.schema_Create_Proc_usp_GetUserHealthByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\15-UserJob\36.schema_Create_Proc_usp_GetUserJobDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\15-UserJob\37.schema_Create_Proc_usp_GetUserJobByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\16-UserOrganization\38.schema_Create_Proc_usp_GetUserOrganizationDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\16-UserOrganization\39.schema_Create_Proc_usp_GetUserOrganizationByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\40.schema_Create_Proc_usp_GetUserPostionDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\41.schema_Create_Proc_usp_GetUserPositionByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\42.schema_Create_Proc_usp_SearchPositionsParentsUtilOnlyId.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\43.schema_Create_Proc_usp_GetFirstBossinChart.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\44.schema_Create_Proc_usp_GetUpperUserIdsInChart.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\17-UserPosition\45.schema_Create_Proc_usp_SearchAllLowerUserPositions.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\18-UserSkill\40.schema_Create_Proc_usp_GetUserSkillDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\18-UserSkill\41.schema_Create_Proc_usp_GetUserSkillsByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\19-UserSatisfaction\42.schema_Create_Proc_usp_GetUserSatisfactionDetail.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\19-UserSatisfaction\43.schema_Create_Proc_usp_GetUserSatisfactionByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\20-AssetPermissionType\46.schema_Create_Proc_usp_GetAssetPermissionTypeDetails.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\20-AssetPermissionType\47.schema_Create_Proc_usp_GetAssetPermissionTypeByParams.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\21-UserPermission\48.schema_Create_Proc__usp_GetUserPermissionDetails.sql" />
+    <EmbeddedResource Include="Scripts\2-Deployment\3-Procedure\21-UserPermission\49.schema_Create_Proc_usp_GetUserPermissionByParams.sql" />
+    <EmbeddedResource Include="Scripts\3-PostDeployment\1-Init\InitializeData\1.schema_InitializeData_Table_TestDbUp.sql" />
+    <EmbeddedResource Include="Scripts\3-PostDeployment\Everytime\1.everytime_Insert_Data_TestDbUp.sql" />
+    <EmbeddedResource Include="Scripts\4-InsertDataFromDNNToCore\1.schema_InsertPackage.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.35" />
-    <PackageReference Include="EntityFramework" Version="6.4.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="7.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="7.0.10">
+    <PackageReference Include="dbup" Version="5.0.41" />
+    <PackageReference Include="EntityFramework" Version="6.5.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="7.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="7.0.10">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="System.Linq.Dynamic.Core" Version="1.6.7" />
   </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\PersonelManagement.Core.DataSource\PersonelManagement.Core.DataSource.csproj" />
     <ProjectReference Include="..\PersonelManagement.Core.Model\PersonelManagement.Core.Model.csproj" />
+    <ProjectReference Include="..\PersonelManagement.Core.Service\PersonelManagement.Core.Service.csproj" />
     <ProjectReference Include="..\PersonelManagement.Core\PersonelManagement.Core.csproj" />
-    <ProjectReference Include="..\ShareModels\GetWay.Share.Model\GetWay.Share.Model.csproj" />
-    <ProjectReference Include="..\ShareModels\HrBoxHelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="SkillRepository\sp\" />
+    <ProjectReference Include="..\sharemodels\GetWay.Share.Model\GetWay.Share.Model.csproj" />
+    <ProjectReference Include="..\sharemodels\hrboxhelper\HRBoxLibrary.Helper\HRBoxLibrary.Helper.csproj" />
   </ItemGroup>
 
 

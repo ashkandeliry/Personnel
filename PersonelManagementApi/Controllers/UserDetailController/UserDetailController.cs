@@ -1,67 +1,123 @@
+
+using GetWay.Share.Model.GeneralModels;
+using GetWay.Share.Model.Personel.Core.Model.PersonnelFinal;
 using Microsoft.AspNetCore.Mvc;
-using CoreApiResponse;
-using HRBoxLibrary.Helper.Models;
-using Service.Api.Controllers;
-using PersonelManagement.Core.Model;
-using PersonelManagement.Core.Model.Context;
+using Personel.Core.Model;
 using PersonelManagement.Core.Service;
-using GetWay.Share.Model;
-using HRBoxLibrary.Helper.Enum;
-using System.Threading.Tasks;
-using Messaging.Core.Model;
+
 namespace PersonelManagement.Controllers
 {
     [ApiVersion("1.0")]
     [ApiExplorerSettings(GroupName = "v1")]
     [ApiController]
-    public class UserDetailController : GenericController<UserDetail, UserDetailInsertInputVM, BoolResult, UserDetailUpdateInputVM, BoolResult, object, BoolResult, object, UserDetailOuputDTO, UserDetailListFilterVM, UserDetailOuputDTO>
+    public class UserDetailController : BaseController
     {
         private readonly IUserDetailService _service;
-        public UserDetailController(IUserDetailService service) : base(service)
+        public UserDetailController(IUserDetailService service) 
         {
             _service = service;
         }
 
-        [NonAction]
-        public override Task<IActionResult> Create([FromBody] UserDetailInsertInputVM dto, CancellationToken cancellationToken)
+        [HttpPost]
+        [Route("")]
+        public async Task<IActionResult> Create([FromBody] UserDetailInputVM dto, CancellationToken cancellationToken)
         {
-            return base.Create(dto, cancellationToken);
+            var result = await _service.CreateAsync(dto, cancellationToken);
+            return HandleResult(result);
         }
-        [NonAction]
-        public override Task<IActionResult> PagedList([FromQuery] UserDetailListFilterVM dto, [FromQuery] int? pageSize, [FromQuery] int? pageIndex, CancellationToken cancellationToken)
+
+
+        [HttpDelete]
+        [Route("{id}")]
+        public async Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
         {
-            return base.PagedList(dto, pageSize, pageIndex, cancellationToken);
+            var result = await _service.DeleteAsync(id, cancellationToken);
+            return HandleResult(result);
         }
-        [NonAction]
-        public override Task<IActionResult> Delete([FromRoute] long id, CancellationToken cancellationToken)
-        {
-            return base.Delete(id, cancellationToken);
-        }
-        [NonAction]
-        public override async Task<IActionResult> Update([FromRoute] long id, [FromBody] UserDetailUpdateInputVM dto, CancellationToken cancellationToken)
+
+        [HttpPut]
+        [Route("{id}")]
+        public async Task<IActionResult> Update([FromRoute] long id, [FromBody] UserDetailInputVM dto, CancellationToken cancellationToken)
         {
             var result = await _service.UpdateAsync(id, dto, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
+            return HandleResult(result);
+        }
+
+        [HttpGet]
+        [Route("{id}")]
+        public async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        {
+            var result = await _service.GetAsync(id, cancellationToken);
+            return HandleResult(result);
+        }
+
+        //TODO Test **
+
+        [HttpGet]
+        [Route("GetByUserId/{id}")]
+        public async Task<IActionResult> GetByUserIdAsync([FromRoute] long id, CancellationToken cancellationToken)
+        {
+            var result = await _service.GetByUserIdAsync(id, cancellationToken);
+            return HandleResult(result);
+        }
+
+        //TODO Test **
+
+        [HttpGet]
+        [Route("SearchAllUserDetailRelationInChart")]
+        public async Task<IActionResult> GetAllUserDetailRelationInChartAsync([FromQuery] UserDetail_GetByParam_Filter_DTO dto)
+        {
+            var result = await _service.GetAllUserDetailRelationInChartAsync(dto);
+            return ResponseHandler(result);
+        }
+        
+        
+        //TODO Test **
+
+        [HttpGet]
+        [Route("SearchAllUserDetailAssistantsInChart")]
+        public async Task<IActionResult> GetAllUserDetailAssistantsInChartAsync([FromQuery] UserDetail_GetByParam_Filter_DTO dto)
+        {
+            var result = await _service.GetAllUserDetailAssistantsInChartAsync(dto);
+            return ResponseHandler(result);
+        }
+        
+        //TODO Test **
+
+        [HttpGet]
+        [Route("SearchUserDetailBossInChart")]
+        public async Task<IActionResult> GetUserDetailBossesInChartAsync([FromQuery] UserDetail_BossesInChart_Filter_DTO dto)
+        {
+            var result = await _service.GetUserDetailBossesInChartAsync(dto);
+            return ResponseHandler(result);
+        }
+
+        //TODO Test **
+
+        [HttpGet]
+        [Route("SearchAllLowerUserPositions")]
+        public async Task<IActionResult> GetAllLowerUserPositionsAsync([FromQuery] UserDetail_AllLowerUserPositions_Filter_DTO dto)
+        {
+            var result = await _service.GetAllLowerUserPositionsAsync(dto);
+            return ResponseHandler(result);
+        }
+
+
+        [HttpDelete, Route("IndexRemove")]
+        public async Task<IActionResult> IndexRemove(CancellationToken cancellationToken)
+        {
+            var result = await _service.IndexRemove();
             if (!result.Data)
                 return BadRequest(result.Message);
             return Ok(result);
         }
 
-        [NonAction]
-        public override async Task<IActionResult> Get([FromRoute] long id, CancellationToken cancellationToken)
+        [HttpPost, Route("Reindex")]
+        public async Task<IActionResult> Reindex(CancellationToken cancellationToken)
         {
-            var result = await _service.GetAsync(id, cancellationToken);
-            if (result == null)
-                return NotFound(SystemGeneralMessage.NotFound);
-            return Ok(result);
-        }
-
-        [HttpGet]
-        [Route("GetAllEmployee")]
-        public async Task<IActionResult> GetAllEmployee([FromQuery] string? name, [FromQuery] string? states,CancellationToken cancellationToken)
-        {
-            var result = await _service.GetAllEmployee(states,name, cancellationToken);
+            var result = await _service.Reindex(cancellationToken);
+            if (!result.Data)
+                return BadRequest(result.Message);
             return Ok(result);
         }
     }

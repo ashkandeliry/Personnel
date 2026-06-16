@@ -23,7 +23,7 @@ public partial class UserCourse
 
     public Guid? FileId { get; set; }
 
-    public byte? GradeValueType { get; set; }
+    public int? GradeValueType { get; set; }
 
     public decimal? FromNumber { get; set; }
 
@@ -44,6 +44,10 @@ public partial class UserCourse
     public DateTime? DeletedOnDate { get; set; }
 
     public bool IsDelete { get; set; }
+
+    public int? Degree { get; set; }
+
+    public bool? IsActiveYet { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

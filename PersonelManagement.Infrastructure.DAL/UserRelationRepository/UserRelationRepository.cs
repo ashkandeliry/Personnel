@@ -6,7 +6,7 @@ using PersonelManagement.Core.DataSource;
 using PersonelManagement.Core.Model;
 using PersonelManagement.Core.Model.Context;
 using Service.Infrastructure.DAL.Repositories;
-using static GetWay.Core.Model.Enums;
+using static Personel.Core.Model.Enums;
 namespace PersonelManagement.Infrastructure.DAL
 {
     public class UserRelationRepository : Repository<UserRelation>, IUserRelationRepository
